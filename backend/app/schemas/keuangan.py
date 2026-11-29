@@ -478,3 +478,29 @@ class AssetList(BaseModel):
 # Update forward references
 PiutangResponse.model_rebuild()
 HutangResponse.model_rebuild()
+
+
+class PenyusutanAsetCreate(BaseModel):
+    """Catat penyusutan satu bulan (input manual). `periode` boleh tanggal mana saja dalam bulan tersebut."""
+
+    periode: date
+    nominal: Decimal = Field(..., gt=0)
+    catatan: Optional[str] = Field(None, max_length=255)
+
+
+class PenyusutanAsetBatalRequest(BaseModel):
+    alasan: str = Field(..., min_length=5, max_length=255)
+
+
+class PenyusutanAsetResponse(BaseModel):
+    id: int
+    aset_id: int
+    periode: date
+    nominal: Decimal
+    catatan: Optional[str] = None
+    dibatalkan_at: Optional[datetime] = None
+    alasan_batal: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True

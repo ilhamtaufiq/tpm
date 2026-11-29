@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from app.utils.helpers import get_jakarta_date
 from decimal import Decimal
 from typing import List, Optional
@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from fastapi import HTTPException, status as http_status
 
-from app.models.keuangan import Aset, HutangUsaha, KasBank
+from app.models.keuangan import Aset, HutangUsaha, KasBank, PenyusutanAset
 from app.models.supplier import Supplier
 from app.schemas.keuangan import AssetCreate, AssetUpdate
 from app.utils.constants import (
@@ -326,12 +326,96 @@ class AssetService:
         self.db.refresh(aset)
         return {"aset": aset, "nilai_buku": nilai_buku, "laba_rugi_pelepasan": harga - nilai_buku}
 
+    # --- Penyusutan manual per bulan ---
+
+    @staticmethod
+    def _awal_bulan(value) -> date:
+        return date(value.year, value.month, 1)
+
+    def list_penyusutan(self, aset_id: int) -> List[PenyusutanAset]:
+        aset = self.get(aset_id)
+        if aset is None:
+            raise HTTPException(http_status.HTTP_404_NOT_FOUND, "Aset tidak ditemukan")
+        return (
+            self.db.query(PenyusutanAset)
+            .filter(PenyusutanAset.aset_id == aset_id)
+            .order_by(PenyusutanAset.periode.desc())
+            .all()
+        )
+
+    def catat_penyusutan(self, aset_id: int, periode: date, nominal, catatan: Optional[str], user_id: Optional[int]) -> PenyusutanAset:
+        """Catat penyusutan satu bulan (input manual). Tidak ada pemotongan otomatis."""
+        aset = self.get(aset_id)
+        if aset is None:
+            raise HTTPException(http_status.HTTP_404_NOT_FOUND, "Aset tidak ditemukan")
+        periode = self._awal_bulan(periode)
+        nilai = Decimal(nominal or 0)
+        if nilai <= 0:
+            raise HTTPException(http_status.HTTP_400_BAD_REQUEST, "Nominal penyusutan harus lebih dari 0")
+        if periode < self._awal_bulan(aset.tanggal_beli):
+            raise HTTPException(http_status.HTTP_400_BAD_REQUEST, "Bulan penyusutan tidak boleh sebelum bulan pembelian")
+        if periode > self._awal_bulan(get_jakarta_date()):
+            raise HTTPException(http_status.HTTP_400_BAD_REQUEST, "Bulan penyusutan tidak boleh melewati bulan ini")
+        if aset.tanggal_jual and periode > self._awal_bulan(aset.tanggal_jual):
+            raise HTTPException(http_status.HTTP_409_CONFLICT, "Aset sudah dijual sebelum bulan ini; tidak ada penyusutan lagi")
+        aktif = (
+            self.db.query(PenyusutanAset)
+            .filter(PenyusutanAset.aset_id == aset_id, PenyusutanAset.dibatalkan_at.is_(None))
+            .all()
+        )
+        if any(e.periode == periode for e in aktif):
+            raise HTTPException(http_status.HTTP_409_CONFLICT, "Penyusutan bulan ini sudah dicatat")
+        bisa_disusut = Decimal(aset.harga_beli or 0) - Decimal(aset.nilai_residu or 0)
+        sudah = sum((Decimal(e.nominal or 0) for e in aktif), Decimal("0"))
+        if sudah + nilai > bisa_disusut:
+            raise HTTPException(
+                http_status.HTTP_400_BAD_REQUEST,
+                f"Total penyusutan melebihi harga beli dikurangi nilai residu (sisa {bisa_disusut - sudah:,.0f})",
+            )
+        entry = PenyusutanAset(
+            aset_id=aset_id,
+            periode=periode,
+            nominal=nilai.quantize(Decimal("0.01")),
+            catatan=(catatan or None),
+            created_by=user_id,
+        )
+        self.db.add(entry)
+        self.db.commit()
+        self.db.refresh(entry)
+        return entry
+
+    def batal_penyusutan(self, aset_id: int, entry_id: int, alasan: str) -> PenyusutanAset:
+        """Batalkan entri penyusutan dengan alasan (tanpa hapus fisik)."""
+        if len((alasan or '').strip()) < 5:
+            raise HTTPException(http_status.HTTP_400_BAD_REQUEST, "Alasan pembatalan minimal 5 karakter")
+        entry = (
+            self.db.query(PenyusutanAset)
+            .filter(PenyusutanAset.id == entry_id, PenyusutanAset.aset_id == aset_id)
+            .first()
+        )
+        if entry is None:
+            raise HTTPException(http_status.HTTP_404_NOT_FOUND, "Entri penyusutan tidak ditemukan")
+        if entry.dibatalkan_at is not None:
+            raise HTTPException(http_status.HTTP_409_CONFLICT, "Entri penyusutan sudah dibatalkan")
+        entry.dibatalkan_at = datetime.utcnow()
+        entry.alasan_batal = alasan.strip()[:255]
+        self.db.commit()
+        self.db.refresh(entry)
+        return entry
+
     def delete(self, id: int) -> bool:
         """Hapus aset. Kas pembelian dibalik dengan jurnal [VOID]; hutang yang
         belum dibayar ikut dihapus. Hutang yang sudah dicicil -> tolak."""
         db_obj = self.get(id)
         if not db_obj:
             return False
+        if self.db.query(PenyusutanAset).filter(
+            PenyusutanAset.aset_id == db_obj.id, PenyusutanAset.dibatalkan_at.is_(None)
+        ).count() > 0:
+            raise HTTPException(
+                http_status.HTTP_400_BAD_REQUEST,
+                "Aset punya catatan penyusutan — batalkan dulu entri penyusutannya",
+            )
 
         hutang_rows = self.db.query(HutangUsaha).filter(
             HutangUsaha.referensi_id == db_obj.id,

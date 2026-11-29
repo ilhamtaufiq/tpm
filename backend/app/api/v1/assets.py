@@ -5,7 +5,10 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import DBSession, CurrentUser, ManagerUser
 from app.services.asset_service import AssetService
-from app.schemas.keuangan import AssetCreate, AssetUpdate, AssetResponse, AssetList, AssetJualRequest
+from app.schemas.keuangan import (
+    AssetCreate, AssetUpdate, AssetResponse, AssetList, AssetJualRequest,
+    PenyusutanAsetCreate, PenyusutanAsetBatalRequest, PenyusutanAsetResponse,
+)
 from app.utils.constants import AssetStatus
 
 router = APIRouter(prefix="/assets", tags=["Assets"])
@@ -79,6 +82,39 @@ def jual_asset(
         "nilai_buku": float(hasil["nilai_buku"]),
         "laba_rugi_pelepasan": float(hasil["laba_rugi_pelepasan"]),
     }
+
+
+@router.get("/{id}/penyusutan", response_model=list[PenyusutanAsetResponse])
+def list_penyusutan_aset(
+    id: int,
+    db: DBSession,
+    current_user: ManagerUser,
+):
+    """Riwayat penyusutan aset (termasuk entri yang dibatalkan)."""
+    return AssetService(db).list_penyusutan(id)
+
+
+@router.post("/{id}/penyusutan", response_model=PenyusutanAsetResponse)
+def catat_penyusutan_aset(
+    id: int,
+    data: PenyusutanAsetCreate,
+    db: DBSession,
+    current_user: ManagerUser,
+):
+    """Catat penyusutan satu bulan secara manual."""
+    return AssetService(db).catat_penyusutan(id, data.periode, data.nominal, data.catatan, current_user.id)
+
+
+@router.post("/{id}/penyusutan/{entry_id}/batal", response_model=PenyusutanAsetResponse)
+def batal_penyusutan_aset(
+    id: int,
+    entry_id: int,
+    data: PenyusutanAsetBatalRequest,
+    db: DBSession,
+    current_user: ManagerUser,
+):
+    """Batalkan entri penyusutan yang salah, dengan alasan. Entri tidak dihapus fisik."""
+    return AssetService(db).batal_penyusutan(id, entry_id, data.alasan)
 
 
 @router.put("/{id}", response_model=AssetResponse)

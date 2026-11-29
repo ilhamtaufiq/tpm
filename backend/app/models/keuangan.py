@@ -11,6 +11,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    UniqueConstraint,
     Enum as SQLEnum,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -387,11 +388,19 @@ class Aset(Base, TimestampMixin):
     def __repr__(self) -> str:
         return f"<Aset(id={self.id}, nama='{self.nama}', harga={self.harga_beli})>"
 
-    # --- Penyusutan garis lurus (straight-line) ---
-    # Dasar: (harga beli - nilai residu) / (umur ekonomis x 12) per bulan.
-    # Bulan pembelian dihitung sebagai bulan pertama penyusutan.
+    # --- Penyusutan (diinput manual per bulan) ---
+    # Entri penyusutan dicatat user per bulan lewat PenyusutanAset. Usulan di bawah hanya saran
+    # (garis lurus: (harga beli - nilai residu) / (umur ekonomis x 12)); tidak ada pemotongan otomatis.
+    penyusutan_entries: Mapped[List["PenyusutanAset"]] = relationship(
+        back_populates="aset", order_by="PenyusutanAset.periode"
+    )
+
+    def penyusutan_aktif(self) -> List["PenyusutanAset"]:
+        return [e for e in (self.penyusutan_entries or []) if e.dibatalkan_at is None]
+
     @property
     def penyusutan_per_bulan(self) -> Decimal:
+        """Usulan penyusutan per bulan (garis lurus). Hanya saran untuk input manual."""
         bisa_disusut = Decimal(self.harga_beli or 0) - Decimal(self.nilai_residu or 0)
         bulan = int(self.umur_ekonomis or 0) * 12
         if bisa_disusut <= 0 or bulan <= 0:
@@ -399,19 +408,22 @@ class Aset(Base, TimestampMixin):
         return (bisa_disusut / bulan).quantize(Decimal("0.01"))
 
     def akumulasi_pada(self, as_of=None) -> Decimal:
-        """Akumulasi penyusutan sampai akhir bulan `as_of` (inklusif)."""
+        """Akumulasi penyusutan dari entri manual sampai bulan `as_of` (inklusif).
+        Setelah dijual, akumulasi dibekukan pada bulan penjualan."""
         from app.utils.helpers import get_jakarta_date
         as_of = as_of or get_jakarta_date()
         if not self.tanggal_beli or as_of < self.tanggal_beli:
             return Decimal("0")
-        if self.tanggal_jual and as_of > self.tanggal_jual:
-            as_of = self.tanggal_jual  # penyusutan berhenti saat dijual
-        m_beli = self.tanggal_beli.year * 12 + self.tanggal_beli.month
-        m_as_of = as_of.year * 12 + as_of.month
-        bulan_berjalan = min(m_as_of - m_beli + 1, int(self.umur_ekonomis or 0) * 12)
+        batas = as_of
+        if self.tanggal_jual and batas > self.tanggal_jual:
+            batas = self.tanggal_jual
+        awal_bulan = batas.replace(day=1)
+        total = sum(
+            (Decimal(e.nominal or 0) for e in self.penyusutan_aktif() if e.periode <= awal_bulan),
+            Decimal("0"),
+        )
         bisa_disusut = Decimal(self.harga_beli or 0) - Decimal(self.nilai_residu or 0)
-        nilai = self.penyusutan_per_bulan * bulan_berjalan
-        return min(nilai, bisa_disusut).quantize(Decimal("0.01"))
+        return min(total, bisa_disusut).quantize(Decimal("0.01"))
 
     @property
     def akumulasi_penyusutan(self) -> Decimal:
@@ -452,3 +464,24 @@ class UserCashAdjustment(Base, TimestampMixin):
     def __repr__(self) -> str:
         return f"<UserCashAdjustment(user_id={self.user_id}, nominal={self.nominal})>"
 
+
+
+class PenyusutanAset(Base, TimestampMixin):
+    """Entri penyusutan aset tetap untuk satu bulan (input manual).
+
+    Tidak dihapus fisik: entri yang salah dibatalkan dengan alasan (dibatalkan_at)."""
+
+    __tablename__ = "penyusutan_aset"
+    __table_args__ = (UniqueConstraint("aset_id", "periode", name="uq_penyusutan_aset_periode"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    aset_id: Mapped[int] = mapped_column(ForeignKey("aset.id"), index=True)
+    # Tanggal 1 dari bulan yang disusutkan.
+    periode: Mapped[date] = mapped_column(Date, index=True)
+    nominal: Mapped[Decimal] = mapped_column(Numeric(15, 2))
+    catatan: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    created_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True)
+    dibatalkan_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    alasan_batal: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+
+    aset: Mapped["Aset"] = relationship(back_populates="penyusutan_entries")
