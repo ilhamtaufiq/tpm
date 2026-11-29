@@ -241,10 +241,12 @@ export default function AssetScreen() {
 
     const openAddForm = () => {
         setSelectedAsset(null);
+        const now = new Date();
+        const hariIni = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         setFormData({
             nama: '',
             kategori: 'PERALATAN',
-            tanggal_beli: '',
+            tanggal_beli: hariIni,
             harga_beli: '',
             nilai_residu: '0',
             umur_ekonomis: '4',
@@ -289,14 +291,19 @@ export default function AssetScreen() {
     };
 
     const handleSubmit = async () => {
-        if (!formData.nama || !formData.harga_beli || !formData.tanggal_beli) {
+        // Unit JB Mobil: harga beli mengikuti nilai stok unit (dihitung server), jadi tidak perlu diisi.
+        const unitMobilPilih = !selectedAsset && sumberAset === 'MOBIL'
+            ? mobilList.find((m: any) => m.id === mobilId)
+            : null;
+        const hargaBeli = unitMobilPilih ? Number(unitMobilPilih.harga_beli || 0) : parseFloat(formData.harga_beli || '0');
+        if (!formData.nama || !formData.tanggal_beli || (!hargaBeli && !unitMobilPilih)) {
             setDialogConfig({ visible: true, title: 'Validasi', message: 'Nama, Harga Beli, dan Tanggal Beli wajib diisi', variant: 'warning' });
             return;
         }
 
         const data = {
             ...formData,
-            harga_beli: parseFloat(formData.harga_beli),
+            harga_beli: hargaBeli,
             nilai_residu: parseFloat(formData.nilai_residu),
             umur_ekonomis: parseInt(formData.umur_ekonomis),
         };
@@ -356,7 +363,8 @@ export default function AssetScreen() {
         const now = new Date();
         const periode = penyusutanPeriode || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         if (!/^\d{4}-\d{2}$/.test(periode)) return warn('Bulan harus berformat YYYY-MM');
-        const nominal = parseNumber(penyusutanNominal || String(selectedAsset.penyusutan_per_bulan ?? 0));
+        // Usulan dibulatkan ke rupiah utuh; parseNumber tidak menerima angka desimal.
+        const nominal = penyusutanNominal ? parseNumber(penyusutanNominal) : Math.round(Number(selectedAsset.penyusutan_per_bulan ?? 0));
         if (nominal <= 0) return warn('Nominal penyusutan harus lebih dari 0');
         try {
             await catatPenyusutanMutation.mutateAsync({
@@ -918,11 +926,16 @@ export default function AssetScreen() {
                                 <TextInput
                                     className="flex-1 text-textMain font-medium"
                                     placeholder="0"
-                                    value={getFormattedValue(formData.harga_beli)}
+                                    value={getFormattedValue(
+                                        !selectedAsset && sumberAset === 'MOBIL' && mobilId
+                                            ? String(mobilList.find((m: any) => m.id === mobilId)?.harga_beli ?? '')
+                                            : formData.harga_beli
+                                    )}
                                     onChangeText={(text) => handleCurrencyChange(text, 'harga_beli')}
                                     keyboardType="numeric"
                                     // Harga perolehan terikat ke kas/hutang pembelian — tidak bisa diubah setelah dibuat.
-                                    editable={!selectedAsset}
+                                    // Unit JB Mobil: harga mengikuti nilai stok unit (read-only).
+                                    editable={!selectedAsset && sumberAset !== 'MOBIL'}
                                 />
                             </View>
                         </View>
