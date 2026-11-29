@@ -61,7 +61,7 @@ def test_pembelian_aset_kas_hutang_setoran_dan_hapus():
         dibuat.append(setoran.id)
 
         kb = db.query(KasBank).filter(KasBank.sumber == KasBankSource.ASET,
-                                      KasBank.nomor_referensi == kas.kode).all()
+                                      KasBank.referensi_id == kas.id).all()
         assert [float(k.nominal) for k in kb] == [2000000.0]
         h = db.query(HutangUsaha).filter(HutangUsaha.nomor_referensi == kas.kode).one()
         assert h.sisa_hutang == Decimal("3000000") and h.nama_kreditur == "Toko Uji"

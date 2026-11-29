@@ -21,7 +21,7 @@ import Clock from 'lucide-react-native/dist/esm/icons/clock.js';
 import Wallet from 'lucide-react-native/dist/esm/icons/wallet.js';
 import { useRouter } from 'expo-router';
 import { Asset } from '../../services/masterData';
-import { useAssetList, useCreateAsset, useUpdateAsset, useDeleteAsset, useJualAsset, useAssetStats } from '../../hooks/useMasterData';
+import { useAssetList, useCreateAsset, useUpdateAsset, useDeleteAsset, useJualAsset, useAssetStats, useAssetPenyusutan, useCatatPenyusutan, useBatalPenyusutan } from '../../hooks/useMasterData';
 import { useQuery } from '@tanstack/react-query';
 import { mobilService } from '../../services/mobil';
 import { SkeletonCard } from '../../components/ui/Skeleton';
@@ -82,6 +82,13 @@ export default function AssetScreen() {
     const [selectedFilter, setSelectedFilter] = useState<string>('all');
     const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
     const jualMutation = useJualAsset();
+    const penyusutanQuery = useAssetPenyusutan(selectedAsset?.id);
+    const catatPenyusutanMutation = useCatatPenyusutan();
+    const batalPenyusutanMutation = useBatalPenyusutan();
+    const [penyusutanPeriode, setPenyusutanPeriode] = useState('');
+    const [penyusutanNominal, setPenyusutanNominal] = useState('');
+    const [batalEntryId, setBatalEntryId] = useState<number | null>(null);
+    const [batalAlasan, setBatalAlasan] = useState('');
     const [jualOpen, setJualOpen] = useState(false);
     const [jualTanggal, setJualTanggal] = useState(() => new Date().toISOString().slice(0, 10));
     const [jualHarga, setJualHarga] = useState('');
@@ -340,6 +347,38 @@ export default function AssetScreen() {
         } catch (error) {
             console.error('Failed to save asset:', error);
             setDialogConfig({ visible: true, title: 'Error', message: getErrorMessage(error, 'Gagal menyimpan aset'), variant: 'error' });
+        }
+    };
+
+    const handleCatatPenyusutan = async () => {
+        if (!selectedAsset) return;
+        const warn = (message: string) => setDialogConfig({ visible: true, title: 'Validasi', message, variant: 'warning' });
+        const now = new Date();
+        const periode = penyusutanPeriode || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        if (!/^\d{4}-\d{2}$/.test(periode)) return warn('Bulan harus berformat YYYY-MM');
+        const nominal = parseNumber(penyusutanNominal || String(selectedAsset.penyusutan_per_bulan ?? 0));
+        if (nominal <= 0) return warn('Nominal penyusutan harus lebih dari 0');
+        try {
+            await catatPenyusutanMutation.mutateAsync({
+                id: selectedAsset.id,
+                payload: { periode: `${periode}-01`, nominal },
+            });
+            setPenyusutanPeriode('');
+            setPenyusutanNominal('');
+            setDialogConfig({ visible: true, title: 'Tersimpan', message: `Penyusutan ${periode} sebesar ${formatCurrency(nominal)} dicatat.`, variant: 'success' });
+        } catch (error) {
+            setDialogConfig({ visible: true, title: 'Gagal', message: getErrorMessage(error), variant: 'error' });
+        }
+    };
+
+    const handleBatalPenyusutan = async (entryId: number) => {
+        if (!selectedAsset) return;
+        try {
+            await batalPenyusutanMutation.mutateAsync({ id: selectedAsset.id, entryId, alasan: batalAlasan });
+            setBatalEntryId(null);
+            setBatalAlasan('');
+        } catch (error) {
+            setDialogConfig({ visible: true, title: 'Gagal', message: getErrorMessage(error), variant: 'error' });
         }
     };
 
@@ -705,6 +744,73 @@ export default function AssetScreen() {
                             <Typography className="text-textGray leading-relaxed">{selectedAsset.catatan}</Typography>
                         </Card>
                     )}
+
+                    <Card className="p-5 mb-6 border border-transparent rounded-[24px]">
+                        <Typography weight="bold" className="text-base">Penyusutan Bulanan</Typography>
+                        <Typography className="text-textGray text-xs mt-1 mb-3">
+                            Usulan {formatCurrency(selectedAsset.penyusutan_per_bulan ?? 0)}/bulan (garis lurus). Dicatat manual per bulan; tidak dipotong otomatis.
+                        </Typography>
+                        {selectedAsset.status === 'AKTIF' ? (
+                            <View>
+                                <Typography className="mb-2 text-textGray font-bold text-[10px] uppercase tracking-widest ml-1">Bulan (YYYY-MM)</Typography>
+                                <TextInput
+                                    value={penyusutanPeriode}
+                                    onChangeText={setPenyusutanPeriode}
+                                    placeholder="contoh 2026-11"
+                                    placeholderTextColor={placeholder}
+                                    className="bg-surface rounded-2xl px-4 h-12 text-base text-textMain border border-primary/20 mb-3"
+                                />
+                                <Typography className="mb-2 text-textGray font-bold text-[10px] uppercase tracking-widest ml-1">Nominal (Rp)</Typography>
+                                <TextInput
+                                    value={penyusutanNominal}
+                                    onChangeText={(v) => setPenyusutanNominal(formatNumber(parseNumber(v)))}
+                                    placeholder={formatNumber(selectedAsset.penyusutan_per_bulan ?? 0)}
+                                    placeholderTextColor={placeholder}
+                                    keyboardType="number-pad"
+                                    inputMode="numeric"
+                                    className="bg-surface rounded-2xl px-4 h-12 text-base text-textMain border border-primary/20 mb-3"
+                                />
+                                <Button
+                                    title="Catat Penyusutan"
+                                    onPress={handleCatatPenyusutan}
+                                    loading={catatPenyusutanMutation.isPending}
+                                    disabled={catatPenyusutanMutation.isPending}
+                                    className="mb-4"
+                                />
+                            </View>
+                        ) : null}
+                        {(penyusutanQuery.data ?? []).length === 0 ? (
+                            <Typography className="text-textGray text-xs">Belum ada penyusutan yang dicatat.</Typography>
+                        ) : (penyusutanQuery.data ?? []).map((entry) => (
+                            <View key={entry.id} className="mb-3 p-3 rounded-2xl bg-surface">
+                                <View className="flex-row justify-between items-center">
+                                    <Typography weight="bold" className={entry.dibatalkan_at ? 'text-textGray line-through' : 'text-textMain'}>
+                                        {entry.periode.slice(0, 7)} • {formatCurrency(entry.nominal)}
+                                    </Typography>
+                                    {!entry.dibatalkan_at && selectedAsset.status === 'AKTIF' ? (
+                                        <Pressable onPress={() => { setBatalEntryId(entry.id); setBatalAlasan(''); }}>
+                                            <Typography className="text-rose-600 text-xs font-bold">Batalkan</Typography>
+                                        </Pressable>
+                                    ) : null}
+                                </View>
+                                {entry.dibatalkan_at ? (
+                                    <Typography className="text-textGray text-[11px] mt-1">Dibatalkan: {entry.alasan_batal}</Typography>
+                                ) : null}
+                                {batalEntryId === entry.id ? (
+                                    <View className="mt-2">
+                                        <TextInput
+                                            value={batalAlasan}
+                                            onChangeText={setBatalAlasan}
+                                            placeholder="Alasan pembatalan (min. 5 karakter)"
+                                            placeholderTextColor={placeholder}
+                                            className="bg-background rounded-2xl px-4 h-10 text-sm text-textMain border border-primary/20 mb-2"
+                                        />
+                                        <Button title="Konfirmasi Batal" onPress={() => handleBatalPenyusutan(entry.id)} variant="danger" loading={batalPenyusutanMutation.isPending} />
+                                    </View>
+                                ) : null}
+                            </View>
+                        ))}
+                    </Card>
 
                     {selectedAsset.status === 'DIJUAL' ? (
                         <Card className="p-5 mb-6 border border-transparent rounded-[24px]">

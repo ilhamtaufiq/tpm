@@ -163,6 +163,8 @@ export interface LabaRugiReport {
         internal_profit_elimination?: number;
         beban_penyusutan?: number;
         laba_pelepasan_aset?: number;
+        penjualan_aset?: number;
+        hpp_aset_terjual?: number;
         laba_operasional: number;
         prive: number;
         laba_bersih: number;

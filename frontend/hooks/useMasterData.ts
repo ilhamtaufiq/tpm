@@ -190,6 +190,38 @@ export const useUpdateAsset = () => {
     });
 };
 
+export const useAssetPenyusutan = (id: number | null | undefined) => {
+    return useQuery({
+        queryKey: ['asset_penyusutan', id],
+        queryFn: () => masterDataService.getPenyusutanAset(id as number),
+        enabled: !!id,
+    });
+};
+
+export const useCatatPenyusutan = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, payload }: { id: number; payload: { periode: string; nominal: number; catatan?: string } }) =>
+            masterDataService.catatPenyusutanAset(id, payload),
+        onSuccess: (_data, vars) => {
+            queryClient.invalidateQueries({ queryKey: ['asset_penyusutan', vars.id] });
+            ASSET_FINANCE_KEYS.forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }));
+        },
+    });
+};
+
+export const useBatalPenyusutan = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, entryId, alasan }: { id: number; entryId: number; alasan: string }) =>
+            masterDataService.batalPenyusutanAset(id, entryId, alasan),
+        onSuccess: (_data, vars) => {
+            queryClient.invalidateQueries({ queryKey: ['asset_penyusutan', vars.id] });
+            ASSET_FINANCE_KEYS.forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }));
+        },
+    });
+};
+
 export const useJualAsset = () => {
     const queryClient = useQueryClient();
     return useMutation({

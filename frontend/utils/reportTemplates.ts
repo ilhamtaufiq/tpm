@@ -222,8 +222,18 @@ export const buildLabaRugiExportHtml = (data: LabaRugiReport, date: Date, filter
 
             <table>
                 <tr class="unit-header" style="background-color: #023C69;"><td colspan="2">BEBAN OPERASIONAL PUSAT</td></tr>
+                <tr><td>Biaya Operasional Pusat</td><td class="amount negative">(${formatCurrency((data.summary.total_beban_umum || 0) - (data.summary.beban_penyusutan || 0))})</td></tr>
+                <tr><td>Biaya Penyusutan Asset Tetap</td><td class="amount negative">(${formatCurrency(data.summary.beban_penyusutan || 0)})</td></tr>
                 <tr><td>Total Beban Operasional Pusat</td><td class="amount negative">(${formatCurrency(data.summary.total_beban_umum || 0)})</td></tr>
             </table>
+
+            ${((data.summary.penjualan_aset || 0) !== 0 || (data.summary.hpp_aset_terjual || 0) !== 0) ? `
+            <table>
+                <tr class="unit-header" style="background-color: #023C69;"><td colspan="2">PENJUALAN ASSET TETAP</td></tr>
+                <tr><td>Penjualan Asset Tetap</td><td class="amount">${formatCurrency(data.summary.penjualan_aset || 0)}</td></tr>
+                <tr><td>HPP Nilai Asset Tetap</td><td class="amount negative">(${formatCurrency(data.summary.hpp_aset_terjual || 0)})</td></tr>
+                <tr class="total-row"><td>${(data.summary.laba_pelepasan_aset || 0) >= 0 ? 'Laba' : 'Rugi'} Penjualan Asset Tetap</td><td class="amount ${(data.summary.laba_pelepasan_aset || 0) >= 0 ? 'positive' : 'negative'}">${formatCurrency(Math.abs(data.summary.laba_pelepasan_aset || 0))}</td></tr>
+            </table>` : ''}
 
             <div class="recap-box">
                 <div class="recap-title">REKAPITULASI FINANSIAL</div>

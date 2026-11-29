@@ -353,17 +353,24 @@ export default function LabaRugiScreen() {
             </View>
 
             <View className="p-5 w-full">
-                {(reportData?.summary?.beban_penyusutan || 0) > 0 && (
-                    <FinancialRow label="Beban Penyusutan Aset" value={reportData?.summary?.beban_penyusutan || 0} isNegative />
-                )}
-                {(reportData?.summary?.laba_pelepasan_aset || 0) !== 0 && (
-                    <FinancialRow
-                        label={(reportData?.summary?.laba_pelepasan_aset || 0) > 0 ? 'Laba Pelepasan Aset' : 'Rugi Pelepasan Aset'}
-                        value={Math.abs(reportData?.summary?.laba_pelepasan_aset || 0)}
-                        isNegative={(reportData?.summary?.laba_pelepasan_aset || 0) < 0}
-                    />
-                )}
+                <FinancialRow
+                    label="Biaya Operasional Pusat"
+                    value={(reportData?.summary?.total_beban_umum || 0) - (reportData?.summary?.beban_penyusutan || 0)}
+                    isNegative
+                />
+                <FinancialRow label="Biaya Penyusutan Asset Tetap" value={reportData?.summary?.beban_penyusutan || 0} isNegative />
                 <FinancialRow label="Total Beban Operasional Pusat" value={reportData?.summary?.total_beban_umum || 0} isNegative bold large color="text-textMain" />
+                {((reportData?.summary?.penjualan_aset || 0) !== 0 || (reportData?.summary?.hpp_aset_terjual || 0) !== 0) && (
+                    <>
+                        <FinancialRow label="Penjualan Asset Tetap" value={reportData?.summary?.penjualan_aset || 0} />
+                        <FinancialRow label="HPP Nilai Asset Tetap" value={reportData?.summary?.hpp_aset_terjual || 0} isNegative />
+                        <FinancialRow
+                            label={(reportData?.summary?.laba_pelepasan_aset || 0) >= 0 ? 'Laba Penjualan Asset Tetap' : 'Rugi Penjualan Asset Tetap'}
+                            value={Math.abs(reportData?.summary?.laba_pelepasan_aset || 0)}
+                            isNegative={(reportData?.summary?.laba_pelepasan_aset || 0) < 0}
+                        />
+                    </>
+                )}
                 {(reportData?.summary?.internal_profit_elimination || 0) > 0 && (
                     <FinancialRow
                         label="Info Laba Internal Mobil Belum Terjual"

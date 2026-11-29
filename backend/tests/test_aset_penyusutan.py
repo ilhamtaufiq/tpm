@@ -6,7 +6,7 @@ import pytest
 
 from app.database import SessionLocal
 from app.models.jasa_angkut import ArmadaJasaAngkut
-from app.models.keuangan import Aset
+from app.models.keuangan import Aset, PenyusutanAset
 from app.schemas.keuangan import AssetCreate
 from app.services.asset_service import AssetService
 from app.services.reports.laba_rugi_service import LabaRugiService
@@ -26,40 +26,68 @@ def _aset(db, **kw):
     return a
 
 
-def test_penyusutan_garis_lurus_per_bulan():
+def test_penyusutan_manual_per_bulan_dan_validasi():
+    """Penyusutan hanya dari entri manual; usulan garis lurus tidak mengurangi nilai otomatis."""
+    from fastapi import HTTPException
     db = SessionLocal()
     aset = None
     try:
         aset = _aset(db, kode="UJI-PNY-1", tanggal_beli=date(2026, 1, 15), harga_beli=Decimal("12000000"),
                      nilai_residu=Decimal("0"), umur_ekonomis=1)
-        assert aset.penyusutan_per_bulan == Decimal("1000000.00")
+        svc = AssetService(db)
+        assert aset.penyusutan_per_bulan == Decimal("1000000.00")  # usulan saja
+        assert aset.akumulasi_pada(date(2026, 11, 30)) == Decimal("0")  # belum ada entri
+        svc.catat_penyusutan(aset.id, date(2026, 1, 1), Decimal("1000000"), None, None)
+        svc.catat_penyusutan(aset.id, date(2026, 2, 1), Decimal("1000000"), None, None)
+        db.refresh(aset)
+        assert aset.akumulasi_pada(date(2026, 2, 28)) == Decimal("2000000.00")
         assert aset.akumulasi_pada(date(2026, 1, 31)) == Decimal("1000000.00")
-        assert aset.akumulasi_pada(date(2026, 11, 30)) == Decimal("11000000.00")
-        # Umur habis (12 bulan): akumulasi dibatasi sampai harga - residu
-        assert aset.akumulasi_pada(date(2027, 6, 30)) == Decimal("12000000.00")
-        assert aset.nilai_buku.__class__ is Decimal
-        assert aset.akumulasi_pada(date(2025, 12, 31)) == Decimal("0")
+        # validasi
+        with pytest.raises(HTTPException) as e:
+            svc.catat_penyusutan(aset.id, date(2026, 1, 20), Decimal("1000"), None, None)
+        assert e.value.status_code == 409  # bulan Januari sudah dicatat
+        with pytest.raises(HTTPException) as e:
+            svc.catat_penyusutan(aset.id, date(2025, 12, 1), Decimal("1000"), None, None)
+        assert e.value.status_code == 400  # sebelum bulan beli
+        with pytest.raises(HTTPException) as e:
+            svc.catat_penyusutan(aset.id, date(2026, 3, 1), Decimal("99000000"), None, None)
+        assert e.value.status_code == 400  # melebihi harga - residu
+        # batal: entri tidak lagi dihitung, tetap tersimpan
+        entry = svc.list_penyusutan(aset.id)[0]
+        with pytest.raises(HTTPException):
+            svc.batal_penyusutan(aset.id, entry.id, "abc")  # alasan terlalu pendek
+        svc.batal_penyusutan(aset.id, entry.id, "salah input bulan")
+        db.refresh(aset)
+        assert aset.akumulasi_pada(date(2026, 2, 28)) == Decimal("1000000.00")
+        assert len(svc.list_penyusutan(aset.id)) == 2
     finally:
         if aset is not None:
+            for e in db.query(PenyusutanAset).filter(PenyusutanAset.aset_id == aset.id).all():
+                db.delete(e)
+            db.flush()
             db.delete(aset)
             db.commit()
         db.close()
 
 
-def test_beban_penyusutan_masuk_laba_rugi_periode_november():
+def test_beban_penyusutan_manual_masuk_laba_rugi_dan_neraca_seimbang():
     db = SessionLocal()
     aset = None
     try:
         aset = _aset(db, kode="UJI-PNY-2", tanggal_beli=date(2026, 1, 1), harga_beli=Decimal("12000000"),
                      umur_ekonomis=1)
-        rep = LabaRugiService(db).get_report(date(2026, 11, 1), date(2026, 11, 30))
-        beban = rep["summary"]["beban_penyusutan"]
-        # Aset ini saja sudah menyumbang 1 juta per bulan; aset lain yang aktif ikut dihitung
-        assert beban >= 1_000_000
+        AssetService(db).catat_penyusutan(aset.id, date(2026, 11, 1), Decimal("1000000"), "Uji Nov", None)
+        rep_nov = LabaRugiService(db).get_report(date(2026, 11, 1), date(2026, 11, 30))
+        rep_okt = LabaRugiService(db).get_report(date(2026, 10, 1), date(2026, 10, 31))
+        # beban Nov naik tepat 1 juta dibanding Oktober dari entri aset ini
+        assert rep_nov["summary"]["beban_penyusutan"] - rep_okt["summary"]["beban_penyusutan"] == pytest.approx(1_000_000)
         neraca = NeracaService(db).get_report(date(2026, 11, 30))
         assert neraca["is_balanced"] is True
     finally:
         if aset is not None:
+            for e in db.query(PenyusutanAset).filter(PenyusutanAset.aset_id == aset.id).all():
+                db.delete(e)
+            db.flush()
             db.delete(aset)
             db.commit()
         db.close()
@@ -161,6 +189,10 @@ def test_jual_aset_laba_rugi_dan_neraca_seimbang():
         assert all(d["kode"] != a.kode for d in neraca["aktiva_tetap"]["detail_aset"])
         lr = LabaRugiService(db).get_report(jual_tgl.replace(day=1), hari)
         assert abs(lr["summary"]["laba_pelepasan_aset"] - float(hasil["laba_rugi_pelepasan"])) < 1
+        # tiga akun terpisah: penjualan, HPP nilai aset, laba/rugi
+        assert abs(lr["summary"]["penjualan_aset"] - 5000000) < 1
+        assert abs(lr["summary"]["hpp_aset_terjual"] - float(nb)) < 1
+        assert abs(lr["summary"]["penjualan_aset"] - lr["summary"]["hpp_aset_terjual"] - lr["summary"]["laba_pelepasan_aset"]) < 1
     finally:
         if aset_id:
             db.query(KasBank).filter(KasBank.referensi_id == aset_id, KasBank.sumber == KasBankSource.ASET).delete(synchronize_session=False)

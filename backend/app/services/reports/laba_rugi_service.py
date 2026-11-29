@@ -189,6 +189,8 @@ class LabaRugiService(BaseReportService):
             "summary": {
                 "beban_penyusutan": beban_penyusutan,
                 "laba_pelepasan_aset": laba_pelepasan,
+                "penjualan_aset": float(data.get("assets", {}).get("penjualan_aset", 0) or 0),
+                "hpp_aset_terjual": float(data.get("assets", {}).get("hpp_aset_terjual", 0) or 0),
                 "total_revenue": total_revenue,
                 "total_hpp": total_hpp,
                 "total_laba_kotor": total_laba_kotor,

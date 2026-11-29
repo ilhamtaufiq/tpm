@@ -72,6 +72,17 @@ export interface Asset {
     created_at: string;
 }
 
+export interface AssetPenyusutan {
+    id: number;
+    aset_id: number;
+    periode: string;
+    nominal: number;
+    catatan?: string | null;
+    dibatalkan_at?: string | null;
+    alasan_batal?: string | null;
+    created_at?: string | null;
+}
+
 export interface AssetJualPayload {
     tanggal_jual: string;
     harga_jual: number;
@@ -245,6 +256,21 @@ export const masterDataService = {
 
     updateAsset: async (id: number, data: Partial<Asset>): Promise<Asset> => {
         const response = await api.put(`/assets/${id}`, data);
+        return response.data;
+    },
+
+    getPenyusutanAset: async (id: number): Promise<AssetPenyusutan[]> => {
+        const response = await api.get(`/assets/${id}/penyusutan`);
+        return response.data;
+    },
+
+    catatPenyusutanAset: async (id: number, payload: { periode: string; nominal: number; catatan?: string }): Promise<AssetPenyusutan> => {
+        const response = await api.post(`/assets/${id}/penyusutan`, payload);
+        return response.data;
+    },
+
+    batalPenyusutanAset: async (id: number, entryId: number, alasan: string): Promise<AssetPenyusutan> => {
+        const response = await api.post(`/assets/${id}/penyusutan/${entryId}/batal`, { alasan });
         return response.data;
     },
 
