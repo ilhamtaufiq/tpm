@@ -11,7 +11,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { SkeletonCard } from '../../components/ui/Skeleton';
 import { AlertDialog as AlertDialogComponent } from '../../components/ui/AlertDialog';
 import { AlasanBatalDialog } from '../../components/ui/AlasanBatalDialog';
-import { BoundedSheetPanel, BoundedSheetScrollView } from '../../components/ui/BottomSheetContainer';
+import { BoundedSheetPanel, BoundedSheetScrollView, BottomSheetContainer } from '../../components/ui/BottomSheetContainer';
 import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left.js';
 import Search from 'lucide-react-native/dist/esm/icons/search.js';
 import X from 'lucide-react-native/dist/esm/icons/x.js';
@@ -913,7 +913,13 @@ export default function QueueScreen() {
                     visible={detailModalOpen}
                     transparent
                     animationType="slide"
-                    onRequestClose={() => setDetailModalOpen(false)}
+                    onRequestClose={() => {
+                        if (detailDateModalOpen) {
+                            if (!updateDetailDateMutation.isPending) setDetailDateModalOpen(false);
+                            return;
+                        }
+                        setDetailModalOpen(false);
+                    }}
                     statusBarTranslucent
                 >
                     <View className="flex-1 justify-end bg-black/50">
@@ -1321,6 +1327,73 @@ export default function QueueScreen() {
                                 ) : null}
                             </BoundedSheetScrollView>
                         </BoundedSheetPanel>
+                        {detailDateModalOpen ? (
+                            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 20, elevation: 20 }}>
+                                <BottomSheetContainer
+                                    onClose={() => {
+                                        if (!updateDetailDateMutation.isPending) setDetailDateModalOpen(false);
+                                    }}
+                                    insets={insets}
+                                    maxHeight="70%"
+                                >
+                                <View className="w-12 h-1.5 bg-border rounded-full self-center mb-5" />
+                                <View className="flex-row justify-between items-center mb-4">
+                                    <View className="flex-row items-center flex-1 mr-3">
+                                        <View className="w-10 h-10 rounded-2xl bg-primary/10 items-center justify-center mr-3">
+                                            <Calendar size={18} color={themeColors.primary} />
+                                        </View>
+                                        <View className="flex-1">
+                                            <Typography variant="h3" weight="bold">Ubah Tanggal Item</Typography>
+                                            <Typography className="text-textGray text-xs mt-0.5" numberOfLines={1}>{detailDateTarget?.nama || '-'}</Typography>
+                                        </View>
+                                    </View>
+                                    <Pressable
+                                        onPress={() => setDetailDateModalOpen(false)}
+                                        disabled={updateDetailDateMutation.isPending}
+                                        className="w-8 h-8 bg-background rounded-full items-center justify-center"
+                                    >
+                                        <X size={18} color={themeColors.textGray} />
+                                    </Pressable>
+                                </View>
+
+                                <Typography className="text-textGray text-[10px] font-bold uppercase mb-1">Tanggal Input</Typography>
+                                <TextInput
+                                    value={detailDateValue}
+                                    onChangeText={(value) => {
+                                        setDetailDateValue(value);
+                                        if (detailDateError) setDetailDateError('');
+                                    }}
+                                    placeholder="YYYY-MM-DD"
+                                    placeholderTextColor={themeColors.textGray}
+                                    autoCapitalize="none"
+                                    keyboardType="numbers-and-punctuation"
+                                    className="bg-background rounded-2xl px-4 h-11 text-sm text-textMain border border-transparent"
+                                />
+                                {detailDateError ? (
+                                    <Typography className="text-rose-500 text-xs mt-2">{detailDateError}</Typography>
+                                ) : null}
+                                <Typography className="text-textGray text-[10px] mt-2">
+                                    Hanya mengubah tanggal tampil di rincian item. Tanggal laporan tetap mengikuti tanggal nota.
+                                </Typography>
+
+                                <View className="flex-row gap-3 mt-5">
+                                    <Button
+                                        title="Batal"
+                                        variant="outline"
+                                        className="flex-1"
+                                        disabled={updateDetailDateMutation.isPending}
+                                        onPress={() => setDetailDateModalOpen(false)}
+                                    />
+                                    <Button
+                                        title="Simpan"
+                                        className="flex-1"
+                                        loading={updateDetailDateMutation.isPending}
+                                        onPress={submitDetailDate}
+                                    />
+                                </View>
+                                </BottomSheetContainer>
+                            </View>
+                        ) : null}
                     </View>
                 </Modal>
             )}
@@ -1360,75 +1433,6 @@ export default function QueueScreen() {
                     nomorTransaksi={selectedItem.nomor_transaksi}
                 />
             )}
-
-            {/* Item Date Modal */}
-            <Modal
-                visible={detailDateModalOpen}
-                transparent
-                animationType="fade"
-                onRequestClose={() => {
-                    if (!updateDetailDateMutation.isPending) setDetailDateModalOpen(false);
-                }}
-            >
-                <View className="flex-1 justify-center items-center bg-black/50 px-6">
-                    <View className="bg-surface rounded-3xl p-6 w-full max-w-md shadow-xl border border-transparent">
-                        <View className="flex-row justify-between items-center mb-4">
-                            <View className="flex-row items-center flex-1 mr-3">
-                                <View className="w-10 h-10 rounded-2xl bg-primary/10 items-center justify-center mr-3">
-                                    <Calendar size={18} color={themeColors.primary} />
-                                </View>
-                                <View className="flex-1">
-                                    <Typography variant="h3" weight="bold">Ubah Tanggal Item</Typography>
-                                    <Typography className="text-textGray text-xs mt-0.5" numberOfLines={1}>{detailDateTarget?.nama || '-'}</Typography>
-                                </View>
-                            </View>
-                            <Pressable
-                                onPress={() => setDetailDateModalOpen(false)}
-                                disabled={updateDetailDateMutation.isPending}
-                                className="w-8 h-8 bg-background rounded-full items-center justify-center"
-                            >
-                                <X size={18} color={themeColors.textGray} />
-                            </Pressable>
-                        </View>
-
-                        <Typography className="text-textGray text-[10px] font-bold uppercase mb-1">Tanggal Input</Typography>
-                        <TextInput
-                            value={detailDateValue}
-                            onChangeText={(value) => {
-                                setDetailDateValue(value);
-                                if (detailDateError) setDetailDateError('');
-                            }}
-                            placeholder="YYYY-MM-DD"
-                            placeholderTextColor={themeColors.textGray}
-                            autoCapitalize="none"
-                            keyboardType="numbers-and-punctuation"
-                            className="bg-background rounded-2xl px-4 h-11 text-sm text-textMain border border-transparent"
-                        />
-                        {detailDateError ? (
-                            <Typography className="text-rose-500 text-xs mt-2">{detailDateError}</Typography>
-                        ) : null}
-                        <Typography className="text-textGray text-[10px] mt-2">
-                            Hanya mengubah tanggal tampil di rincian item. Tanggal laporan tetap mengikuti tanggal nota.
-                        </Typography>
-
-                        <View className="flex-row gap-3 mt-5">
-                            <Button
-                                title="Batal"
-                                variant="outline"
-                                className="flex-1"
-                                disabled={updateDetailDateMutation.isPending}
-                                onPress={() => setDetailDateModalOpen(false)}
-                            />
-                            <Button
-                                title="Simpan"
-                                className="flex-1"
-                                loading={updateDetailDateMutation.isPending}
-                                onPress={submitDetailDate}
-                            />
-                        </View>
-                    </View>
-                </View>
-            </Modal>
 
             {/* Date Filter Modal */}
             <Modal
