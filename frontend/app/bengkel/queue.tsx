@@ -116,6 +116,12 @@ export default function QueueScreen() {
         (anak.detail_parts ?? []).map((p: any) => ({ ...p, _dari: anak.nomor_transaksi })));
     const itemTambahanJasa = (selectedAntrianDetail?.nota_tambahan ?? []).flatMap((anak: any) =>
         (anak.detail_services ?? []).map((sv: any) => ({ ...sv, _dari: anak.nomor_transaksi })));
+    const notaTambahanTotal = (selectedAntrianDetail?.nota_tambahan ?? []).reduce(
+        (total: number, anak: { grand_total?: number | string | null }) => total + Number(anak.grand_total || 0),
+        0,
+    );
+    const totalNotaInduk = Number(selectedItem?.grand_total || 0);
+    const totalGabunganNota = totalNotaInduk + notaTambahanTotal;
 
     // Print State
     const [printSettings, setPrintSettings] = useState<PrintSettings | null>(null);
@@ -1108,9 +1114,21 @@ export default function QueueScreen() {
                                 {/* Payment Summary Card */}
                                 <Card variant="outlined" className="p-4 border-transparent mb-4 bg-emerald-50/60 rounded-2xl">
                                     <View className="flex-row items-center justify-between mb-2">
-                                        <Typography variant="body2" weight="bold" className="text-emerald-800">Total Tagihan</Typography>
-                                        <Typography variant="h4" weight="bold" className="text-emerald-800">{formatCurrency((selectedItem?.grand_total ?? selectedItem?.grand_total) || 0)}</Typography>
+                                        <Typography variant="body2" weight="bold" className="text-emerald-800">Tagihan Nota Induk</Typography>
+                                        <Typography variant="h4" weight="bold" className="text-emerald-800">{formatCurrency(totalNotaInduk)}</Typography>
                                     </View>
+                                    {notaTambahanTotal > 0 && (
+                                        <>
+                                            <View className="flex-row items-center justify-between mb-1">
+                                                <Typography className="text-emerald-700 text-xs">Total Nota Tambahan</Typography>
+                                                <Typography className="text-emerald-700 text-xs font-bold">{formatCurrency(notaTambahanTotal)}</Typography>
+                                            </View>
+                                            <View className="flex-row items-center justify-between pt-2 mb-2 border-t border-emerald-200">
+                                                <Typography variant="body2" weight="bold" className="text-emerald-800">Total Gabungan</Typography>
+                                                <Typography variant="h4" weight="bold" className="text-emerald-800">{formatCurrency(totalGabunganNota)}</Typography>
+                                            </View>
+                                        </>
+                                    )}
                                     {(() => {
                                         const payment = getPaidSummary(selectedItem);
                                         if (payment.isLunas) {
