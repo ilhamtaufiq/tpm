@@ -276,6 +276,12 @@ class DetailServiceCreate(BaseModel):
     qty: int = Field(default=1, gt=0)
 
 
+class DetailTanggalUpdate(BaseModel):
+    """Schema for updating the recorded input date of a transaction item."""
+
+    tanggal: TanggalTransaksi
+
+
 class TransaksiBengkelCreate(BaseModel):
     """Schema for creating workshop transaction."""
 

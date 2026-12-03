@@ -114,6 +114,22 @@ export const useUpdateTransaksiBengkelStatus = () => {
     });
 };
 
+export const useUpdateTransaksiBengkelDetailTanggal = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ transaksiId, jenis, detailId, tanggal }: {
+            transaksiId: number;
+            jenis: 'part' | 'jasa';
+            detailId: number;
+            tanggal: string;
+        }) => bengkelService.updateDetailTanggal(transaksiId, jenis, detailId, tanggal),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['transaksi_bengkel_detail'] });
+            queryClient.invalidateQueries({ queryKey: ['transaksi_bengkel'] });
+        },
+    });
+};
+
 export const useVoidTransaksiBengkel = () => {
     const queryClient = useQueryClient();
     return useMutation({

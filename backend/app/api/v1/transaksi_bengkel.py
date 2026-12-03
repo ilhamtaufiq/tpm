@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Literal, Optional
 from datetime import date
 from decimal import Decimal
 
@@ -10,6 +10,7 @@ from app.schemas.bengkel import (
     TransaksiBengkelResponse,
     TransaksiBengkelList,
     PaymentUpdate,
+    DetailTanggalUpdate,
 )
 from app.services.transaksi_bengkel_service import TransaksiBengkelService
 from app.utils.constants import PaymentStatus, PaymentMethod, WorkshopStatus
@@ -159,6 +160,25 @@ def update_transaksi(
     """Update an existing workshop transaction."""
     service = TransaksiBengkelService(db)
     return service.update(transaksi_id, data, current_user.id)
+
+
+@router.patch("/{transaksi_id}/detail/{jenis}/{detail_id}/tanggal", response_model=TransaksiBengkelResponse)
+def update_detail_tanggal(
+    transaksi_id: int,
+    jenis: Literal["part", "jasa"],
+    detail_id: int,
+    data: DetailTanggalUpdate,
+    db: DBSession,
+    current_user: UnitManagerUser,
+):
+    """Update the recorded input date of one transaction item (display metadata)."""
+    service = TransaksiBengkelService(db)
+    return service.update_detail_tanggal(
+        transaksi_id,
+        jenis=jenis,
+        detail_id=detail_id,
+        tanggal=data.tanggal,
+    )
 
 
 @router.patch("/{transaksi_id}/status", response_model=TransaksiBengkelResponse)

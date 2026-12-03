@@ -116,6 +116,11 @@ export const bengkelService = {
         return response.data;
     },
 
+    updateDetailTanggal: async (transaksiId: number, jenis: 'part' | 'jasa', detailId: number, tanggal: string) => {
+        const response = await api.patch(`/transaksi-bengkel/${transaksiId}/detail/${jenis}/${detailId}/tanggal`, { tanggal });
+        return response.data;
+    },
+
     voidTransaksi: async (id: number, alasan: string) => {
         const response = await api.delete(`/transaksi-bengkel/${id}`, { params: { alasan } });
         return response.data;

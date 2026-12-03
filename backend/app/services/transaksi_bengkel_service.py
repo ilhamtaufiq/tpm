@@ -1493,6 +1493,49 @@ class TransaksiBengkelService:
         self._emit_change(transaksi, "updated")
         return transaksi
 
+    def update_detail_tanggal(
+        self,
+        transaksi_id: int,
+        jenis: str,
+        detail_id: int,
+        tanggal: date,
+    ) -> TransaksiPenjualanBengkel:
+        """Ubah tanggal input item (metadata tampilan), bukan tanggal akuntansi nota.
+
+        `created_at` pada detail hanya dipakai untuk menampilkan "diinput" dan
+        urutan rincian item. Tanggal laporan tetap memakai `transaksi.tanggal`,
+        sehingga perubahan ini tidak memindahkan pendapatan/HPP/kas.
+        """
+        if jenis == "part":
+            model = DetailTransaksiSpareParts
+        elif jenis == "jasa":
+            model = DetailTransaksiServices
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Jenis item harus 'part' atau 'jasa'.",
+            )
+
+        detail = (
+            self.db.query(model)
+            .filter(model.id == detail_id, model.transaksi_id == transaksi_id)
+            .first()
+        )
+        if not detail:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Item transaksi tidak ditemukan.",
+            )
+
+        # Pertahankan jam input lama; yang diubah hanya tanggalnya.
+        waktu = detail.created_at.time() if detail.created_at else get_jakarta_now().time()
+        detail.created_at = datetime.combine(tanggal, waktu)
+        self.db.commit()
+
+        transaksi = self.get_by_id(transaksi_id)
+        self._emit_change(transaksi, "updated")
+        return transaksi
+
     def get_by_id(self, transaksi_id: int) -> TransaksiPenjualanBengkel:
         """Get transaction by ID with details."""
         transaksi = (
@@ -1545,6 +1588,7 @@ class TransaksiBengkelService:
                 "status_bayar": getattr(a.status_bayar, "value", a.status_bayar),
                 "detail_parts": [
                     {
+                        "id": d.id,
                         "spare_part_nama": d.spare_part.nama if d.spare_part else None,
                         "qty": float(d.qty or 0),
                         "harga_jual": float(d.harga_jual or 0),
@@ -1555,6 +1599,7 @@ class TransaksiBengkelService:
                 ],
                 "detail_services": [
                     {
+                        "id": s.id,
                         "nama_jasa": s.nama_jasa,
                         "qty": s.qty,
                         "harga": float(s.harga or 0),

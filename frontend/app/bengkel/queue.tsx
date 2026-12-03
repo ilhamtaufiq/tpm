@@ -53,6 +53,7 @@ import {
     useTransaksiBengkelSummary,
     useUpdateTransaksiBengkelStatus,
     useUpdateTransaksiBengkelPayment,
+    useUpdateTransaksiBengkelDetailTanggal,
     useVoidTransaksiBengkel,
     useSparePartsList
 } from '../../hooks/useBengkel';
@@ -100,6 +101,16 @@ export default function QueueScreen() {
     // Detail Modal State
     const [selectedItem, setSelectedItem] = useState<any | null>(null);
     const [detailModalOpen, setDetailModalOpen] = useState(false);
+    // Ubah tanggal input per item (metadata tampilan, bukan tanggal akuntansi nota).
+    const [detailDateTarget, setDetailDateTarget] = useState<{
+        transaksiId: number;
+        jenis: 'part' | 'jasa';
+        detailId: number;
+        nama: string;
+    } | null>(null);
+    const [detailDateValue, setDetailDateValue] = useState('');
+    const [detailDateError, setDetailDateError] = useState('');
+    const [detailDateModalOpen, setDetailDateModalOpen] = useState(false);
     // Detail nota (memuat nota tambahan turunan) hanya diambil saat sheet detail dibuka.
     const { data: selectedAntrianDetail } = useTransaksiBengkelDetail(selectedItem?.id ?? null, {
         enabled: detailModalOpen && !!selectedItem?.id,
@@ -113,9 +124,13 @@ export default function QueueScreen() {
         });
     // Item nota tambahan ikut ditampilkan di Rincian Item nota induknya.
     const itemTambahanParts = (selectedAntrianDetail?.nota_tambahan ?? []).flatMap((anak: any) =>
-        (anak.detail_parts ?? []).map((p: any) => ({ ...p, _dari: anak.nomor_transaksi })));
+        (anak.detail_parts ?? []).map((p: any) => ({ ...p, _dari: anak.nomor_transaksi, _transaksi_id: anak.id })));
     const itemTambahanJasa = (selectedAntrianDetail?.nota_tambahan ?? []).flatMap((anak: any) =>
-        (anak.detail_services ?? []).map((sv: any) => ({ ...sv, _dari: anak.nomor_transaksi })));
+        (anak.detail_services ?? []).map((sv: any) => ({ ...sv, _dari: anak.nomor_transaksi, _transaksi_id: anak.id })));
+    // Detail nota induk diambil dari respons detail (bukan baris list) supaya
+    // perubahan tanggal item langsung terlihat setelah query di-invalidate.
+    const parentParts = selectedAntrianDetail?.detail_parts ?? selectedItem?.detail_parts ?? [];
+    const parentServices = selectedAntrianDetail?.detail_services ?? selectedItem?.detail_services ?? [];
     const notaTambahanTotal = (selectedAntrianDetail?.nota_tambahan ?? []).reduce(
         (total: number, anak: { grand_total?: number | string | null }) => total + Number(anak.grand_total || 0),
         0,
@@ -130,6 +145,7 @@ export default function QueueScreen() {
     // Payment State
     const [paymentSheetOpen, setPaymentSheetOpen] = useState(false);
     const updateTransaksiMutation = useUpdateTransaksiBengkelPayment();
+    const updateDetailDateMutation = useUpdateTransaksiBengkelDetailTanggal();
     const queryClient = useQueryClient();
 
     // Dialog State
@@ -237,6 +253,54 @@ export default function QueueScreen() {
         await refetchSummary();
         setRefreshing(false);
     }, [refetch, refetchSummary]);
+
+    const openDetailDateEditor = (row: any, jenis: 'part' | 'jasa') => {
+        const transaksiId = Number(row?._transaksi_id || selectedItem?.id);
+        const detailId = Number(row?.id);
+        if (!transaksiId || !detailId) return;
+        const raw = row?.created_at ? new Date(row.created_at) : new Date();
+        const current = Number.isNaN(raw.getTime()) ? new Date() : raw;
+        setDetailDateTarget({
+            transaksiId,
+            jenis,
+            detailId,
+            nama: jenis === 'part'
+                ? (row?.spare_part_nama || row?.spare_part?.nama || 'Sparepart')
+                : (row?.nama_jasa || 'Jasa'),
+        });
+        setDetailDateValue(format(current, 'yyyy-MM-dd'));
+        setDetailDateError('');
+        setDetailDateModalOpen(true);
+    };
+
+    const submitDetailDate = async () => {
+        if (!detailDateTarget) return;
+        const value = detailDateValue.trim();
+        const parsed = new Date(`${value}T00:00:00`);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(parsed.getTime()) || format(parsed, 'yyyy-MM-dd') !== value) {
+            setDetailDateError('Format tanggal tidak valid. Gunakan YYYY-MM-DD.');
+            return;
+        }
+        if (value > format(new Date(), 'yyyy-MM-dd')) {
+            setDetailDateError('Tanggal tidak boleh melewati hari ini.');
+            return;
+        }
+        const { transaksiId, jenis, detailId } = detailDateTarget;
+        try {
+            await updateDetailDateMutation.mutateAsync({ transaksiId, jenis, detailId, tanggal: value });
+            setDetailDateModalOpen(false);
+            setDetailDateTarget(null);
+            setDialogConfig({
+                visible: true,
+                title: 'Tanggal Diperbarui',
+                message: 'Tanggal input item berhasil diubah.',
+                variant: 'success',
+                type: 'alert',
+            });
+        } catch (error: any) {
+            setDetailDateError(getErrorMessage(error, 'Gagal mengubah tanggal item.'));
+        }
+    };
 
     // No force-refetch on focus (menu lag). Pull-to-refresh still available.
 
@@ -924,27 +988,37 @@ export default function QueueScreen() {
                                             <Typography variant="caption" weight="bold" className="ml-2 text-primary uppercase tracking-widest">Rincian Item</Typography>
                                         </View>
                                         <Typography variant="caption" className="text-textGray">
-                                            {(selectedItem?.detail_services?.length || 0) + (selectedItem?.detail_parts?.length || 0) + itemTambahanJasa.length + itemTambahanParts.length} baris
+                                            {(parentServices.length || 0) + (parentParts.length || 0) + itemTambahanJasa.length + itemTambahanParts.length} baris
                                         </Typography>
                                     </View>
 
-                                    {urutTerbaru([...((selectedItem?.detail_services) || []), ...itemTambahanJasa]).map((s: any, idx: number) => (
+                                    {urutTerbaru([...parentServices, ...itemTambahanJasa]).map((s: any, idx: number) => (
                                         <View key={`svc-${idx}`} className="flex-row justify-between items-center py-1.5 border-t border-transparent">
                                             <View className="flex-1 mr-3">
                                                 <Typography variant="body2" weight="semibold" className="text-textMain" numberOfLines={1}>{s.nama_jasa}</Typography>
-                                                <Typography variant="caption" className="text-textGray">Jasa{s.created_at ? ` • diinput ${formatDateTime(String(s.created_at))}` : ''}</Typography>
+                                                <View className="flex-row items-center">
+                                                    <Typography variant="caption" className="text-textGray">Jasa{s.created_at ? ` • diinput ${formatDateTime(String(s.created_at))}` : ''}</Typography>
+                                                    <Pressable onPress={() => openDetailDateEditor(s, 'jasa')} hitSlop={8} className="ml-1.5 p-0.5">
+                                                        <Edit2 size={11} color={themeColors.primary} />
+                                                    </Pressable>
+                                                </View>
                                             </View>
                                             <Typography variant="body2" weight="bold" className="text-textMain">{formatCurrency(s.harga)}</Typography>
                                         </View>
                                     ))}
 
-                                    {urutTerbaru([...((selectedItem?.detail_parts) || []), ...itemTambahanParts]).map((p: any, idx: number) => (
+                                    {urutTerbaru([...parentParts, ...itemTambahanParts]).map((p: any, idx: number) => (
                                         <View key={`part-${idx}`} className="flex-row justify-between items-center py-1.5 border-t border-transparent">
                                             <View className="flex-1 mr-3">
                                                 <Typography variant="body2" weight="semibold" className="text-textMain" numberOfLines={1}>
                                                     {p.spare_part_nama || p.spare_part?.nama || 'Sparepart'}
                                                 </Typography>
-                                                <Typography variant="caption" className="text-textGray">Part x{formatQty(p.qty || 0)}{p.created_at ? ` • diinput ${formatDateTime(String(p.created_at))}` : ''}</Typography>
+                                                <View className="flex-row items-center">
+                                                    <Typography variant="caption" className="text-textGray">Part x{formatQty(p.qty || 0)}{p.created_at ? ` • diinput ${formatDateTime(String(p.created_at))}` : ''}</Typography>
+                                                    <Pressable onPress={() => openDetailDateEditor(p, 'part')} hitSlop={8} className="ml-1.5 p-0.5">
+                                                        <Edit2 size={11} color={themeColors.primary} />
+                                                    </Pressable>
+                                                </View>
                                             </View>
                                             <Typography variant="body2" weight="bold" className="text-textMain">{formatCurrency(p.subtotal || 0)}</Typography>
                                         </View>
@@ -1286,6 +1360,75 @@ export default function QueueScreen() {
                     nomorTransaksi={selectedItem.nomor_transaksi}
                 />
             )}
+
+            {/* Item Date Modal */}
+            <Modal
+                visible={detailDateModalOpen}
+                transparent
+                animationType="fade"
+                onRequestClose={() => {
+                    if (!updateDetailDateMutation.isPending) setDetailDateModalOpen(false);
+                }}
+            >
+                <View className="flex-1 justify-center items-center bg-black/50 px-6">
+                    <View className="bg-surface rounded-3xl p-6 w-full max-w-md shadow-xl border border-transparent">
+                        <View className="flex-row justify-between items-center mb-4">
+                            <View className="flex-row items-center flex-1 mr-3">
+                                <View className="w-10 h-10 rounded-2xl bg-primary/10 items-center justify-center mr-3">
+                                    <Calendar size={18} color={themeColors.primary} />
+                                </View>
+                                <View className="flex-1">
+                                    <Typography variant="h3" weight="bold">Ubah Tanggal Item</Typography>
+                                    <Typography className="text-textGray text-xs mt-0.5" numberOfLines={1}>{detailDateTarget?.nama || '-'}</Typography>
+                                </View>
+                            </View>
+                            <Pressable
+                                onPress={() => setDetailDateModalOpen(false)}
+                                disabled={updateDetailDateMutation.isPending}
+                                className="w-8 h-8 bg-background rounded-full items-center justify-center"
+                            >
+                                <X size={18} color={themeColors.textGray} />
+                            </Pressable>
+                        </View>
+
+                        <Typography className="text-textGray text-[10px] font-bold uppercase mb-1">Tanggal Input</Typography>
+                        <TextInput
+                            value={detailDateValue}
+                            onChangeText={(value) => {
+                                setDetailDateValue(value);
+                                if (detailDateError) setDetailDateError('');
+                            }}
+                            placeholder="YYYY-MM-DD"
+                            placeholderTextColor={themeColors.textGray}
+                            autoCapitalize="none"
+                            keyboardType="numbers-and-punctuation"
+                            className="bg-background rounded-2xl px-4 h-11 text-sm text-textMain border border-transparent"
+                        />
+                        {detailDateError ? (
+                            <Typography className="text-rose-500 text-xs mt-2">{detailDateError}</Typography>
+                        ) : null}
+                        <Typography className="text-textGray text-[10px] mt-2">
+                            Hanya mengubah tanggal tampil di rincian item. Tanggal laporan tetap mengikuti tanggal nota.
+                        </Typography>
+
+                        <View className="flex-row gap-3 mt-5">
+                            <Button
+                                title="Batal"
+                                variant="outline"
+                                className="flex-1"
+                                disabled={updateDetailDateMutation.isPending}
+                                onPress={() => setDetailDateModalOpen(false)}
+                            />
+                            <Button
+                                title="Simpan"
+                                className="flex-1"
+                                loading={updateDetailDateMutation.isPending}
+                                onPress={submitDetailDate}
+                            />
+                        </View>
+                    </View>
+                </View>
+            </Modal>
 
             {/* Date Filter Modal */}
             <Modal
