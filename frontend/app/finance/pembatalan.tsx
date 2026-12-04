@@ -11,6 +11,7 @@ const JENIS_LABEL: Record<string, string> = {
     PENGELUARAN: 'Biaya Operasional',
     PIUTANG: 'Kasbon/Piutang',
     TRANSFER: 'Transfer Kas',
+    PENJUALAN_MOBIL: 'Pembatalan Penjualan Mobil',
 };
 
 export default function PembatalanRiwayatScreen() {

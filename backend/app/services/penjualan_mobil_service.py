@@ -37,6 +37,7 @@ from app.utils.constants import KasBankJenis
 from app.utils.db_schema import ensure_hutang_sumber_enum
 from app.utils.workshop_finance import internal_mobil_workshop_filters
 from app.models.keuangan import KasBank
+from app.models.pembatalan_keuangan import PembatalanKeuangan
 from sqlalchemy.exc import SQLAlchemyError
 
 
@@ -1140,18 +1141,25 @@ class PenjualanMobilService:
         transaksi: TransaksiPenjualanMobil,
         user_id: Optional[int] = None,
         refund_kas: Optional[Dict[str, Any]] = None,
-    ) -> None:
+        nomor_referensi: Optional[List[str]] = None,
+    ) -> List[str]:
         """Reverse all cash book entries tied to a sale transaction.
 
         refund_kas (metode, kas_jenis): kas tempat refund keluar untuk pembalikan
         uang masuk pembeli. Tanpa itu, refund keluar dari kas asal masing-masing.
+
+        nomor_referensi: ikut membalik jurnal dengan nomor lain yang masih milik
+        penjualan yang sama (mis. nomor piutang untuk DP/cicilan).
         """
+        refs = list(nomor_referensi or [transaksi.nomor_transaksi])
         kas_entries = (
             self.db.query(KasBank)
-            .filter(KasBank.nomor_referensi == transaksi.nomor_transaksi)
+            .filter(KasBank.nomor_referensi.in_(refs))
+            .order_by(KasBank.tanggal, KasBank.id)
             .all()
         )
 
+        nomor_void: List[str] = []
         for entry in kas_entries:
             reverse_type = KasBankType.KELUAR if entry.tipe == KasBankType.MASUK else KasBankType.MASUK
             metode = entry.metode_bayar
@@ -1159,7 +1167,7 @@ class PenjualanMobilService:
             if refund_kas and reverse_type == KasBankType.KELUAR:
                 metode = refund_kas["metode"]
                 jenis = refund_kas["kas_jenis"]
-            create_kas_entry(
+            jurnal = create_kas_entry(
                 db=self.db,
                 tanggal=get_jakarta_date(),
                 tipe=reverse_type,
@@ -1167,12 +1175,14 @@ class PenjualanMobilService:
                 sumber=entry.sumber,
                 metode_bayar=metode,
                 referensi_id=entry.referensi_id or transaksi.id,
-                nomor_referensi=transaksi.nomor_transaksi,
+                nomor_referensi=entry.nomor_referensi,
                 keterangan=f"[VOID] Pembatalan penjualan mobil {transaksi.nomor_transaksi}: {entry.keterangan}",
                 kas_jenis=jenis,
                 allow_negative=True,
                 commit=False,
             )
+            nomor_void.append(jurnal.nomor_transaksi)
+        return nomor_void
 
     def reverse_investor_disbursement(
         self,
@@ -1261,6 +1271,18 @@ class PenjualanMobilService:
         self.db.refresh(transaksi)
         return transaksi
 
+    def _piutang_penjualan(self, transaksi: TransaksiPenjualanMobil) -> Optional[PiutangUsaha]:
+        """Piutang yang lahir dari nota penjualan mobil ini, bila ada."""
+        return (
+            self.db.query(PiutangUsaha)
+            .filter(
+                PiutangUsaha.nomor_referensi == transaksi.nomor_transaksi,
+                PiutangUsaha.sumber == PiutangSource.JUAL_BELI_MOBIL,
+            )
+            .order_by(PiutangUsaha.id.desc())
+            .first()
+        )
+
     def cancel_sale(
         self,
         transaksi_id: int,
@@ -1337,14 +1359,28 @@ class PenjualanMobilService:
             bengkel_service.void_transaction(tx.id, "Dibatalkan otomatis: penjualan mobil dibatalkan")
 
         # 2. Refund: langsung membalik kas, atau ditunda sebagai hutang.
+        # Cicilan pembeli tercatat di jurnal dengan nomor piutang (PTG...), bukan
+        # nomor nota (MBL...), jadi keduanya wajib ikut dibalik.
+        piutang = self._piutang_penjualan(transaksi)
+        nomor_uang = [transaksi.nomor_transaksi]
+        if piutang:
+            nomor_uang.append(piutang.nomor_piutang)
+        kas_sale = (
+            self.db.query(KasBank)
+            .filter(KasBank.nomor_referensi.in_(nomor_uang))
+            .all()
+        )
+        net_diterima = sum(
+            (k.nominal if k.tipe == KasBankType.MASUK else -k.nominal for k in kas_sale),
+            Decimal("0"),
+        )
+
         if refund_mode == "LANGSUNG":
-            self._reverse_sale_kas_entries(transaksi, user_id, refund_kas=refund_kas)
-        else:
-            kas_sale = self.db.query(KasBank).filter(KasBank.nomor_referensi == transaksi.nomor_transaksi).all()
-            net_diterima = sum(
-                (k.nominal if k.tipe == KasBankType.MASUK else -k.nominal for k in kas_sale),
-                Decimal("0"),
+            kas_void = self._reverse_sale_kas_entries(
+                transaksi, user_id, refund_kas=refund_kas, nomor_referensi=nomor_uang
             )
+        else:
+            kas_void = []
             if net_diterima > 0:
                 ensure_hutang_sumber_enum(self.db)
                 self.db.add(HutangUsaha(
@@ -1380,6 +1416,28 @@ class PenjualanMobilService:
         transaksi.catatan += "DIBATALKAN"
         if alasan:
             transaksi.catatan += f" | Alasan: {alasan}"
+
+        # 3b. Piutang penjualan ikut batal: sisa tagihan dan riwayat cicilannya
+        # tidak boleh lagi dihitung sebagai piutang aktif.
+        if piutang:
+            piutang.status = PiutangStatus.BATAL
+            piutang.sisa_piutang = Decimal("0")
+            piutang.catatan = (
+                f"Penjualan dibatalkan {transaksi.nomor_transaksi}. {alasan or ''}"
+            ).strip()
+
+        # 4. Audit pembatalan keuangan.
+        self.db.add(PembatalanKeuangan(
+            jenis="PENJUALAN_MOBIL",
+            nomor_dokumen=transaksi.nomor_transaksi,
+            dokumen_id=transaksi.id,
+            ringkasan=f"Pembatalan penjualan mobil {transaksi.nama_pembeli or ''}".strip(),
+            nominal=net_diterima,
+            alasan=alasan or "Pembatalan penjualan mobil",
+            kas_nomor=", ".join(kas_void) if kas_void else None,
+            dibatalkan_at=get_jakarta_now().replace(tzinfo=None),
+            dibatalkan_by=user_id,
+        ))
 
         mobil.status = CarStatus.TERSEDIA
         mobil.tanggal_terjual = None

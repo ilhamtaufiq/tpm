@@ -13,7 +13,7 @@ router = APIRouter(prefix="/pembatalan", tags=["Pembatalan Keuangan"])
 def list_pembatalan(
     db: DBSession,
     current_user: ManagerUser,
-    jenis: Optional[str] = Query(None, description="PENGELUARAN | PIUTANG | TRANSFER"),
+    jenis: Optional[str] = Query(None, description="PENGELUARAN | PIUTANG | TRANSFER | PENJUALAN_MOBIL"),
     limit: int = Query(100, ge=1, le=500),
 ):
     """Riwayat pembatalan transaksi keuangan, terbaru dulu."""
