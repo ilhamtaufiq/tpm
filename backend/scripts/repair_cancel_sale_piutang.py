@@ -33,6 +33,7 @@ from app.utils.constants import (
     KasBankSource,
     KasBankType,
     PaymentMethod,
+    PaymentStatus,
     PiutangSource,
     PiutangStatus,
 )
@@ -66,6 +67,12 @@ def repair(
         )
         if not transaksi:
             print(f"Transaksi {nomor_nota} tidak ditemukan.")
+            return
+        if transaksi.status_bayar != PaymentStatus.BATAL:
+            print(
+                f"Transaksi {nomor_nota} masih {transaksi.status_bayar}. "
+                "Batalkan dulu lewat menu Pembatalan Penjualan; skrip ini hanya merapikan pembatalan yang sudah terjadi."
+            )
             return
 
         piutang = (
