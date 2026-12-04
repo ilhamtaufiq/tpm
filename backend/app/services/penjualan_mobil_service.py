@@ -1009,7 +1009,7 @@ class PenjualanMobilService:
 
         refund = dp_terbayar - penalti
 
-        if refund > 0:
+        if refund > 0 and self.db.bind is not None and self.db.bind.dialect.name == "mysql":
             ensure_hutang_sumber_enum(self.db)
 
         # 1. Revert car status to TERSEDIA and DETACH transaction
@@ -1283,6 +1283,157 @@ class PenjualanMobilService:
             .first()
         )
 
+    def _unsettle_unit_repairs(
+        self,
+        transaksi: TransaksiPenjualanMobil,
+        mobil: Mobil,
+    ) -> None:
+        """Buka kembali piutang/hutang internal bengkel yang dilunaskan saat unit terjual.
+
+        Pembatalan menjual membatalkan TRANSAKSI JUAL, bukan perbaikan unit:
+        - sparepart yang sudah dipakai tetap terpakai (tidak kembali ke stok);
+        - biaya bengkel tetap menjadi modal mobil (MobilPartService tidak dihapus);
+        - piutang/hutang internal kembali BELUM_LUNAS, bukan di-void.
+        """
+        mobil = (
+            self.db.query(Mobil)
+            .options(joinedload(Mobil.bengkel_perbaikan))
+            .filter(Mobil.id == mobil.id)
+            .first()
+        ) or mobil
+
+        workshop_nos = {
+            t.nomor_transaksi
+            for t in (mobil.bengkel_perbaikan or [])
+            if t.nomor_transaksi
+        }
+        settle_notes = (
+            f"Terlunasi otomatis saat unit terjual (Ref: {transaksi.nomor_transaksi})",
+            "Terlunasi otomatis saat unit terjual (Ref: AUTO-RECONCILE)",
+            "AUTO-SYNC: Dilunaskan karena unit mobil sudah terjual",
+            "AUTO-SYNC: Pelunasan saat mobil sudah terjual",
+        )
+
+        def clean_note(note: Optional[str]) -> str:
+            text = note or ""
+            for marker in settle_notes:
+                text = text.replace(f" | {marker}", "").replace(marker, "")
+            return text.strip(" |")
+
+        piutang_note_filter = or_(*[
+            PiutangUsaha.catatan.ilike(f"%{marker}%") for marker in settle_notes
+        ])
+
+        # Referensi jurnal bengkel bisa tidak lagi terhubung ke mobil (data lama).
+        # Ikutkan piutang internal yang namanya menunjuk unit ini dan punya jejak
+        # pelunasan otomatis saat unit terjual.
+        settled_refs = set(workshop_nos)
+        plat = (mobil.nomor_plat or "").strip()
+        if plat:
+            legacy_rows = (
+                self.db.query(PiutangUsaha)
+                .filter(
+                    PiutangUsaha.is_internal == True,  # noqa: E712
+                    PiutangUsaha.status != PiutangStatus.BATAL,
+                    piutang_note_filter,
+                    or_(
+                        PiutangUsaha.nama_debitur.ilike(f"JB MOBIL - {plat}"),
+                        PiutangUsaha.nama_debitur.ilike(f"JB MOBIL - {plat} - %"),
+                        PiutangUsaha.nama_debitur.ilike(
+                            f"JB MOBIL - {plat.replace(' ', '')}"
+                        ),
+                        PiutangUsaha.nama_debitur.ilike(
+                            f"JB MOBIL - {plat.replace(' ', '')} - %"
+                        ),
+                    ),
+                )
+                .all()
+            )
+            settled_refs.update(
+                p.nomor_referensi for p in legacy_rows if p.nomor_referensi
+            )
+        if not settled_refs:
+            return
+
+        piutang_rows = (
+            self.db.query(PiutangUsaha)
+            .filter(
+                PiutangUsaha.nomor_referensi.in_(settled_refs),
+                PiutangUsaha.is_internal == True,  # noqa: E712
+                PiutangUsaha.status != PiutangStatus.BATAL,
+                piutang_note_filter,
+            )
+            .all()
+        )
+        hutang_rows = (
+            self.db.query(HutangUsaha)
+            .filter(
+                HutangUsaha.nomor_referensi.in_(settled_refs),
+                HutangUsaha.is_internal == True,  # noqa: E712
+                HutangUsaha.status != HutangStatus.BATAL,
+                or_(*[
+                    HutangUsaha.catatan.ilike(f"%{marker}%") for marker in settle_notes
+                ]),
+            )
+            .all()
+        )
+
+        def restore(row, nominal_attr: str, sisa_attr: str, lunas, sebagian, belum) -> Decimal:
+            paid = sum((p.nominal for p in row.pembayaran), Decimal("0"))
+            nominal = getattr(row, nominal_attr) or Decimal("0")
+            sisa = max(Decimal("0"), nominal - paid)
+            row.total_dibayar = paid
+            setattr(row, sisa_attr, sisa)
+            if sisa <= 0:
+                row.status = lunas
+            elif paid > 0:
+                row.status = sebagian
+                row.tanggal_lunas = None
+            else:
+                row.status = belum
+                row.tanggal_lunas = None
+            row.catatan = clean_note(row.catatan)
+            return paid
+
+        for p in piutang_rows:
+            restore(
+                p, "nominal_piutang", "sisa_piutang",
+                PiutangStatus.LUNAS, PiutangStatus.SEBAGIAN, PiutangStatus.BELUM_LUNAS,
+            )
+        for h in hutang_rows:
+            restore(
+                h, "nominal_hutang", "sisa_hutang",
+                HutangStatus.LUNAS, HutangStatus.SEBAGIAN, HutangStatus.BELUM_LUNAS,
+            )
+
+        # Samakan status bayar nota bengkel dengan pembayaran nyata yang tersisa.
+        piutang_by_no = {p.nomor_referensi: p for p in piutang_rows}
+        for nomor in {
+            n for n in (
+                *(p.nomor_referensi for p in piutang_rows),
+                *(h.nomor_referensi for h in hutang_rows),
+            ) if n
+        }:
+            bengkel = (
+                self.db.query(TransaksiPenjualanBengkel)
+                .filter(TransaksiPenjualanBengkel.nomor_transaksi == nomor)
+                .first()
+            )
+            if not bengkel or bengkel.status_bayar == PaymentStatus.BATAL:
+                continue
+            piutang = piutang_by_no.get(nomor)
+            paid = (
+                sum((p.nominal for p in piutang.pembayaran), Decimal("0"))
+                if piutang else Decimal("0")
+            )
+            bengkel.jumlah_bayar = paid
+            if paid >= (bengkel.grand_total or Decimal("0")):
+                bengkel.status_bayar = PaymentStatus.LUNAS
+            elif paid > 0:
+                bengkel.status_bayar = PaymentStatus.SEBAGIAN
+            else:
+                bengkel.status_bayar = PaymentStatus.BELUM_LUNAS
+
     def cancel_sale(
         self,
         transaksi_id: int,
@@ -1344,19 +1495,10 @@ class PenjualanMobilService:
                 detail="Tidak dapat membatalkan penjualan karena dana investor sudah dicairkan. Lakukan reversal pencairan investor terlebih dahulu.",
             )
 
-        # 1. Void linked workshop transactions so sparepart stock returns.
-        linked_bengkel = (
-            self.db.query(TransaksiPenjualanBengkel)
-            .filter(
-                TransaksiPenjualanBengkel.mobil_id == mobil.id,
-                TransaksiPenjualanBengkel.status_bayar != PaymentStatus.BATAL,
-            )
-            .all()
-        )
-        from app.services.transaksi_bengkel_service import TransaksiBengkelService
-        bengkel_service = TransaksiBengkelService(self.db)
-        for tx in linked_bengkel:
-            bengkel_service.void_transaction(tx.id, "Dibatalkan otomatis: penjualan mobil dibatalkan")
+        # 1. Perbaikan unit tidak dibatalkan: sparepart sudah terpakai dan biaya
+        # bengkel tetap menjadi modal mobil. Yang dibuka kembali hanya piutang/
+        # hutang internal yang tadi dilunaskan otomatis karena unit terjual.
+        self._unsettle_unit_repairs(transaksi, mobil)
 
         # 2. Refund: langsung membalik kas, atau ditunda sebagai hutang.
         # Cicilan pembeli tercatat di jurnal dengan nomor piutang (PTG...), bukan
@@ -1382,7 +1524,8 @@ class PenjualanMobilService:
         else:
             kas_void = []
             if net_diterima > 0:
-                ensure_hutang_sumber_enum(self.db)
+                if self.db.bind is not None and self.db.bind.dialect.name == "mysql":
+                    ensure_hutang_sumber_enum(self.db)
                 self.db.add(HutangUsaha(
                     nomor_hutang=self._generate_nomor_hutang(),
                     tanggal=get_jakarta_date(),
@@ -1402,14 +1545,10 @@ class PenjualanMobilService:
                 ))
 
         # 3. Mark sale as cancelled and release the car back to inventory.
+        # Nilai modal/laba asli dipertahankan sebagai jejak audit: yang dibatalkan
+        # adalah transaksi jualnya, bukan modal unit. Laporan sudah mengecualikan
+        # transaksi BATAL, jadi angka ini tidak ikut dihitung.
         transaksi.status_bayar = PaymentStatus.BATAL
-        transaksi.metode_bayar = PaymentMethod.TUNAI
-        transaksi.dp = Decimal("0")
-        transaksi.sisa_bayar = Decimal("0")
-        transaksi.total_modal = Decimal("0")
-        transaksi.laba_kotor = Decimal("0")
-        transaksi.laba_investor = Decimal("0")
-        transaksi.laba_tpm = Decimal("0")
         transaksi.catatan = (transaksi.catatan or "").strip()
         if transaksi.catatan:
             transaksi.catatan += " | "

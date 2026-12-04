@@ -1050,7 +1050,7 @@ export const MobilDetail = ({ unit: initialUnit, onClose, onEdit, onSell }: Mobi
                         <Typography variant="caption" className="text-textGray mt-1 mb-5">{activeTx?.nomor_transaksi}</Typography>
 
                         <Typography className="text-textGray text-sm mb-5 leading-relaxed">
-                            Unit kembali ke stok TERSEDIA dan jurnal penjualan dibalik. Pilih cara pengembalian uang pembeli.
+                            Unit kembali ke stok TERSEDIA dan jurnal penjualan dibalik. Nota perbaikan unit tidak dibatalkan: sparepart yang sudah terpakai dan biaya bengkel tetap menjadi modal unit. Pilih cara pengembalian uang pembeli.
                         </Typography>
 
                         <Typography weight="bold" className="text-textMain mb-2">Pengembalian Dana</Typography>

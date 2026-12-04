@@ -8,6 +8,7 @@ from datetime import date
 from decimal import Decimal
 
 from app.database.connection import SessionLocal
+from app.models.bengkel import TransaksiPenjualanBengkel
 from app.models.keuangan import HutangUsaha, KasBank, PembayaranPiutang, PiutangUsaha
 from app.models.mobil import Mobil, TransaksiPenjualanMobil
 from app.models.pembatalan_keuangan import PembatalanKeuangan
@@ -17,13 +18,17 @@ from app.services.data_import_service import DataImportService
 from app.services.penjualan_mobil_service import PenjualanMobilService
 from app.services.piutang_service import PiutangService
 from app.utils.constants import (
+    CarStatus,
     HutangSource,
+    HutangStatus,
     KasBankJenis,
     KasBankSource,
     KasBankType,
     PaymentMethod,
     PaymentStatus,
+    PiutangSource,
     PiutangStatus,
+    WorkshopStatus,
 )
 
 HARGA = Decimal("10000000")
@@ -214,4 +219,139 @@ def test_cancel_sale_hutang_mencatat_semua_uang_diterima():
     finally:
         if nomor:
             _bersihkan(db, nomor, mobil_id)
+        db.close()
+
+BGL = "BGL-TEST-JB-01"
+
+def test_cancel_sale_tidak_membatalkan_perbaikan_dan_modal():
+    """Batal jual = batal transaksi; perbaikan tetap, modal tetap, piutang internal buka lagi."""
+    db = SessionLocal()
+    mobil_id = _mobil_uji(db).id
+    nomor = None
+    try:
+        bengkel = TransaksiPenjualanBengkel(
+            nomor_transaksi=BGL, tanggal=date(2026, 9, 1),
+            nama_customer="JB MOBIL", nomor_plat=PLAT,
+            kategori="jual_beli_mobil", mobil_id=mobil_id,
+            total_parts=Decimal("500000"), total_jasa=Decimal("0"),
+            subtotal=Decimal("500000"), grand_total=Decimal("500000"),
+            status_pengerjaan=WorkshopStatus.SELESAI,
+            status_bayar=PaymentStatus.BELUM_LUNAS,
+            metode_bayar=PaymentMethod.TUNAI,
+            jumlah_bayar=Decimal("0"),
+        )
+        db.add(bengkel)
+        db.flush()
+        piutang_int = PiutangUsaha(
+            nomor_piutang="PTG-TEST-JB-01", tanggal=date(2026, 9, 1),
+            sumber=PiutangSource.JUAL_BELI_MOBIL, referensi_id=bengkel.id,
+            nomor_referensi=BGL, unit=KasBankSource.JUAL_BELI_MOBIL,
+            is_internal=True, nama_debitur=f"JB MOBIL - {PLAT}",
+            nominal_piutang=Decimal("500000"), total_dibayar=Decimal("0"),
+            sisa_piutang=Decimal("500000"), status=PiutangStatus.BELUM_LUNAS,
+        )
+        hutang_int = HutangUsaha(
+            nomor_hutang="HTG-TEST-JB-01", tanggal=date(2026, 9, 1),
+            sumber=HutangSource.JUAL_BELI_MOBIL, referensi_id=bengkel.id,
+            nomor_referensi=BGL, unit=KasBankSource.JUAL_BELI_MOBIL,
+            is_internal=True, nama_kreditur="BENGKEL TPM",
+            nominal_hutang=Decimal("500000"), total_dibayar=Decimal("0"),
+            sisa_hutang=Decimal("500000"), status=HutangStatus.BELUM_LUNAS,
+        )
+        db.add_all([piutang_int, hutang_int])
+        db.commit()
+
+        trx = _jual_lunas(db, mobil_id)
+        nomor = trx.nomor_transaksi
+        modal_awal = trx.total_modal
+
+        assert db.get(TransaksiPenjualanBengkel, bengkel.id).status_bayar == PaymentStatus.LUNAS
+        assert db.get(PiutangUsaha, piutang_int.id).status == PiutangStatus.LUNAS
+        assert db.get(HutangUsaha, hutang_int.id).status == HutangStatus.LUNAS
+
+        PenjualanMobilService(db).cancel_sale(trx.id, alasan="pembeli batal", refund_mode="HUTANG")
+
+        db.refresh(bengkel)
+        db.refresh(piutang_int)
+        db.refresh(hutang_int)
+        db.refresh(trx)
+        mobil = db.get(Mobil, mobil_id)
+
+        assert bengkel.status_bayar == PaymentStatus.BELUM_LUNAS
+        assert bengkel.jumlah_bayar == Decimal("0")
+        assert bengkel.status_pengerjaan == WorkshopStatus.SELESAI
+        assert piutang_int.status == PiutangStatus.BELUM_LUNAS
+        assert piutang_int.sisa_piutang == Decimal("500000")
+        assert piutang_int.tanggal_lunas is None
+        assert hutang_int.status == HutangStatus.BELUM_LUNAS
+        assert hutang_int.sisa_hutang == Decimal("500000")
+        assert mobil.status == CarStatus.TERSEDIA
+        assert mobil.total_part_service == Decimal("500000")
+        assert trx.total_modal == modal_awal and trx.total_modal > 0
+    finally:
+        db.rollback()
+        if nomor:
+            _bersihkan(db, nomor, mobil_id)
+        db.query(PiutangUsaha).filter(PiutangUsaha.nomor_referensi == BGL).delete(synchronize_session=False)
+        db.query(HutangUsaha).filter(HutangUsaha.nomor_referensi == BGL).delete(synchronize_session=False)
+        db.query(TransaksiPenjualanBengkel).filter(
+            TransaksiPenjualanBengkel.nomor_transaksi == BGL
+        ).delete(synchronize_session=False)
+        db.commit()
+        db.close()
+
+BGL_LEGACY = "BGL-TEST-JB-LEGACY"
+
+def test_cancel_sale_membuka_piutang_internal_tanpa_tautan_unit():
+    """Data lama: nota bengkel tidak lagi terhubung ke mobil; piutang internal tetap dibuka."""
+    db = SessionLocal()
+    mobil_id = _mobil_uji(db).id
+    nomor = None
+    try:
+        bengkel = TransaksiPenjualanBengkel(
+            nomor_transaksi=BGL_LEGACY, tanggal=date(2026, 8, 20),
+            nama_customer="JB MOBIL", nomor_plat=PLAT,
+            kategori="jual_beli_mobil", mobil_id=None,
+            total_parts=Decimal("500000"), total_jasa=Decimal("0"),
+            subtotal=Decimal("500000"), grand_total=Decimal("500000"),
+            status_pengerjaan=WorkshopStatus.SELESAI,
+            status_bayar=PaymentStatus.LUNAS,
+            metode_bayar=PaymentMethod.TUNAI,
+            jumlah_bayar=Decimal("500000"),
+        )
+        piutang_int = PiutangUsaha(
+            nomor_piutang="PTG-TEST-JB-LEGACY", tanggal=date(2026, 8, 20),
+            sumber=PiutangSource.JUAL_BELI_MOBIL, referensi_id=None,
+            nomor_referensi=BGL_LEGACY, unit=KasBankSource.JUAL_BELI_MOBIL,
+            is_internal=True, nama_debitur=f"JB MOBIL - {PLAT}",
+            nominal_piutang=Decimal("500000"), total_dibayar=Decimal("500000"),
+            sisa_piutang=Decimal("0"), status=PiutangStatus.LUNAS,
+            tanggal_lunas=date(2026, 9, 18),
+            catatan="Sisa input manual | Terlunasi otomatis saat unit terjual (Ref: AUTO-RECONCILE)",
+        )
+        db.add_all([bengkel, piutang_int])
+        db.commit()
+
+        trx = _jual_lunas(db, mobil_id)
+        nomor = trx.nomor_transaksi
+        PenjualanMobilService(db).cancel_sale(trx.id, alasan="uji", refund_mode="HUTANG")
+
+        db.refresh(piutang_int)
+        db.refresh(bengkel)
+        assert piutang_int.status == PiutangStatus.BELUM_LUNAS
+        assert piutang_int.sisa_piutang == Decimal("500000")
+        assert piutang_int.tanggal_lunas is None
+        assert piutang_int.catatan == "Sisa input manual"
+        assert bengkel.status_bayar == PaymentStatus.BELUM_LUNAS
+        assert bengkel.jumlah_bayar == Decimal("0")
+    finally:
+        db.rollback()
+        if nomor:
+            _bersihkan(db, nomor, mobil_id)
+        db.query(PiutangUsaha).filter(PiutangUsaha.nomor_referensi == BGL_LEGACY).delete(synchronize_session=False)
+        db.query(HutangUsaha).filter(HutangUsaha.nomor_referensi == BGL_LEGACY).delete(synchronize_session=False)
+        db.query(TransaksiPenjualanBengkel).filter(
+            TransaksiPenjualanBengkel.nomor_transaksi == BGL_LEGACY
+        ).delete(synchronize_session=False)
+        db.commit()
         db.close()
