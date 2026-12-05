@@ -74,7 +74,15 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> List[str]:
         """Parse CORS origins string to list."""
-        return [origin.strip() for origin in self.cors_origins.split(",")]
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def resolved_public_base_url(self) -> str:
+        """URL publik efektif untuk link struk/reset password.
+
+        Prioritas: PUBLIC_BASE_URL -> FRONTEND_URL -> default produksi.
+        """
+        return (self.public_base_url or self.frontend_url or "https://tpm.cianjur.space").rstrip("/")
 
 
 @lru_cache

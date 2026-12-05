@@ -36,7 +36,7 @@ def ambil_short_link(kode: str, db: Session = Depends(get_db)):
 
 # Halaman /s/{kode} memuat tag OG sendiri (crawler chat membaca halaman ini langsung),
 # lalu meneruskan pengunjung ke halaman struk di server.
-PUBLIC_BASE_URL = settings.public_base_url.rstrip("/")
+PUBLIC_BASE_URL = settings.resolved_public_base_url
 VIEW_BASE_URL = f"{PUBLIC_BASE_URL}/api/v1/public/receipt/view"
 
 go_router = APIRouter(tags=["Public Short Link"])

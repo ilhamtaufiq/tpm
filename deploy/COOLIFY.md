@@ -25,18 +25,35 @@ Tidak ada port yang dibuka ke host. Coolify (Traefik) yang meneruskan domain HTT
 
 ## 3. Isi Environment Variables
 
-Buka tab **Environment Variables**, lalu isi minimal:
+Domain **tidak perlu** dimasukkan ke environment. Cukup atur nanti di menu
+**Domains** pada service `frontend`. Compose sudah memakai
+`SERVICE_URL_FRONTEND` yang dikelola Coolify, sehingga `CORS_ORIGINS`,
+`FRONTEND_URL`, dan `PUBLIC_BASE_URL` backend terisi otomatis setelah domain
+diset dan resource di-redeploy.
+
+Isi minimal:
 
 | Variable | Contoh | Keterangan |
 | :--- | :--- | :--- |
-| `APP_URL` | `https://tpm.example.com` | Wajib. URL publik, tanpa trailing slash. |
 | `DB_NAME` | `tpm_db` | Nama database. |
 | `DB_USER` | `tpm` | User database non-root. |
-| `DB_PASSWORD` | *(acak kuat)* | Wajib. |
-| `DB_ROOT_PASSWORD` | *(acak kuat)* | Wajib. |
+| `DB_PASSWORD` | *(acak alfanumerik)* | Wajib. |
+| `DB_ROOT_PASSWORD` | *(acak alfanumerik)* | Wajib. |
 | `JWT_SECRET_KEY` | *(hasil `openssl rand -hex 32`)* | Wajib. |
 
-Opsional: `APP_NAME`, `APP_VERSION`, `TZ`, `DEBUG`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `POSTING_BULANAN_AKTIF`, `MAX_FILE_SIZE`, `EXPO_PUBLIC_API_URL`.
+Opsional: `APP_URL` (override manual), `APP_NAME`, `APP_VERSION`, `TZ`, `DEBUG`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `POSTING_BULANAN_AKTIF`, `MAX_FILE_SIZE`, `EXPO_PUBLIC_API_URL`.
+
+Contoh siap tempel di Coolify:
+
+```env
+DB_NAME=tpm_db
+DB_USER=tpm
+DB_PASSWORD=<hasil openssl rand -hex 24>
+DB_ROOT_PASSWORD=<hasil openssl rand -hex 24>
+JWT_SECRET_KEY=<hasil openssl rand -hex 32>
+DEBUG=False
+TZ=Asia/Jakarta
+```
 
 Contoh lengkap ada di `.env.coolify.example`.
 
@@ -53,9 +70,12 @@ openssl rand -hex 32
 ## 4. Atur domain
 
 1. Di resource compose, buka service **frontend**.
-2. Set **Domain** ke `https://tpm.example.com`.
+2. Set **Domain** ke `https://tpm.example.com` (atau domain yang diteruskan Cloudflare).
 3. Pastikan port container yang dipakai adalah **80**.
-4. Aktifkan HTTPS (Let's Encrypt) di Coolify.
+4. Atur HTTPS: bisa Let's Encrypt dari Coolify, atau biarkan Cloudflare yang menangani TLS saat memakai Cloudflare Tunnel.
+5. **Redeploy** setelah domain diset, agar backend menerima `SERVICE_URL_FRONTEND` yang baru.
+
+Domain cukup diatur di UI Coolify; tidak perlu menulisnya di environment.
 
 Backend tidak perlu domain sendiri. Frontend Nginx meneruskan:
 
@@ -123,7 +143,8 @@ docker run --rm -v <nama-volume-backend_uploads>:/data -v "$PWD":/backup \
 
 - **Jangan scale `backend` lebih dari 1 replika.** Migrasi Alembic berjalan saat startup dan realtime WebSocket manager bersifat in-process (tidak dibagi antar-worker).
 - **Upload hanya di volume `backend_uploads`.** Jangan menghapus volume ini saat redeploy, atau foto/berkas hilang.
-- `APP_URL` dipakai untuk CORS, link reset password, dan link pendek struk. Kalau domain berubah, update variabel ini lalu redeploy backend.
+- `APP_URL` opsional. Jika tidak diisi, backend memakai `SERVICE_URL_FRONTEND` (domain dari UI Coolify) untuk CORS, link reset password, dan link pendek struk. Setelah mengganti domain, redeploy agar nilai baru terbaca.
+- Jika memakai Cloudflare/Cloudflare Tunnel: pastikan domain di Coolify mengarah ke service `frontend` port 80, lalu arahkan Cloudflare ke endpoint tunnel yang sama. Tidak perlu membuka port publik di server.
 - Jika memakai domain yang berbeda untuk API (mis. `api.tpm.example.com`), isi `EXPO_PUBLIC_API_URL=https://api.tpm.example.com` dan pastikan CORS/domain backend diatur terpisah. Untuk setup satu domain, biarkan kosong.
 - Aplikasi mobile (APK) tetap memakai `https://tpm.cianjur.space` sebagai fallback. Untuk mengarahkan build mobile ke domain Coolify, build dengan `EXPO_PUBLIC_API_URL=https://tpm.example.com`.
 
@@ -132,7 +153,7 @@ docker run --rm -v <nama-volume-backend_uploads>:/data -v "$PWD":/backup \
 | Gejala | Cek |
 | :--- | :--- |
 | Deploy gagal di backend | Log container backend; biasanya migrasi DB gagal atau DB belum siap. |
-| Halaman terbuka tapi API error | Pastikan domain diarahkan ke service `frontend` port 80, bukan backend, dan `APP_URL` benar. |
+| Halaman terbuka tapi API error | Pastikan domain diarahkan ke service `frontend` port 80, bukan backend, lalu redeploy setelah domain diset. |
 | WebSocket tidak konek | Pastikan Traefik/Coolify meneruskan upgrade WebSocket (default mendukung) dan path `/api/v1/realtime/ws` di-proxy Nginx. |
 | Upload hilang setelah redeploy | Volume `backend_uploads` tidak ter-mount atau terhapus. |
 | Login gagal di DB baru | Jalankan `python seed_users.py` di container backend. |

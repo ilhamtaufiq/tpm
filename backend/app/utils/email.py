@@ -167,7 +167,7 @@ def send_password_reset_email(db: Session, to_email: str, token: str, user_name:
     from app.config import settings
     
     # Use explicitly configured frontend URL from settings/env
-    frontend_url = settings.frontend_url.rstrip('/')
+    frontend_url = settings.resolved_public_base_url
     reset_link = f"{frontend_url}/reset-password?token={token}"
     
     subject = "Reset Password Akun TPM"
