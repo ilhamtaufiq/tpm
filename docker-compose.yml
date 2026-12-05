@@ -40,7 +40,7 @@ services:
       - JWT_SECRET_KEY=change-this-in-production
       - JWT_ALGORITHM=HS256
       - ACCESS_TOKEN_EXPIRE_MINUTES=1440
-      - CORS_ORIGINS=http://localhost,http://localhost:80,http://127.0.0.1,https://tpm.cianjur.space
+      - CORS_ORIGINS=http://localhost,http://localhost:80,http://127.0.0.1,https://tpm1.cianjur.space,https://tpm.cianjur.space
     expose:
       - "8100"
     volumes:
