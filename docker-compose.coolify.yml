@@ -1,0 +1,107 @@
+# Docker Compose untuk deployment TPM di Coolify.
+#
+# Cara pakai singkat:
+#   1. Buat resource baru di Coolify -> Docker Compose.
+#   2. Base Directory: /
+#   3. Docker Compose Location: docker-compose.coolify.yml
+#   4. Isi Environment Variables (lihat deploy/COOLIFY.md).
+#   5. Set domain pada service `frontend` ke port 80, lalu Deploy.
+#
+# Catatan: file ini sengaja TIDAK membuka port ke host. Coolify (Traefik)
+# yang menghubungkan domain publik ke container `frontend`.
+# Jangan jalankan backend lebih dari 1 replika: migrasi Alembic berjalan saat
+# startup dan realtime WebSocket manager bersifat in-process.
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: "${DB_NAME:-tpm_db}"
+      MYSQL_USER: "${DB_USER:-tpm}"
+      MYSQL_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD di environment Coolify}"
+      MYSQL_ROOT_PASSWORD: "${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD di environment Coolify}"
+      TZ: "${TZ:-Asia/Jakarta}"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'mysqladmin ping -h 127.0.0.1 -u root -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      TZ: "${TZ:-Asia/Jakarta}"
+      APP_NAME: "${APP_NAME:-TPM Backend}"
+      APP_VERSION: "${APP_VERSION:-2.3.0}"
+      DEBUG: "${DEBUG:-False}"
+      ENVIRONMENT: "production"
+      HOST: "0.0.0.0"
+      PORT: "8000"
+
+      DB_HOST: "mysql"
+      DB_PORT: "3306"
+      DB_NAME: "${DB_NAME:-tpm_db}"
+      DB_USER: "${DB_USER:-tpm}"
+      DB_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD di environment Coolify}"
+
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:?Set JWT_SECRET_KEY di environment Coolify}"
+      JWT_ALGORITHM: "HS256"
+      ACCESS_TOKEN_EXPIRE_MINUTES: "${ACCESS_TOKEN_EXPIRE_MINUTES:-1440}"
+
+      # Wajib: URL publik aplikasi (https://domain-anda).
+      CORS_ORIGINS: "${APP_URL:?Set APP_URL ke URL publik aplikasi}"
+      FRONTEND_URL: "${APP_URL:?Set APP_URL ke URL publik aplikasi}"
+      PUBLIC_BASE_URL: "${APP_URL:?Set APP_URL ke URL publik aplikasi}"
+
+      POSTING_BULANAN_AKTIF: "${POSTING_BULANAN_AKTIF:-False}"
+      UPLOAD_DIR: "uploads"
+      MAX_FILE_SIZE: "${MAX_FILE_SIZE:-5242880}"
+    volumes:
+      - backend_uploads:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Opsional. Kosongkan agar web memakai origin yang sama dengan domain
+        # Coolify (direkomendasikan). Isi jika API berada di domain terpisah.
+        EXPO_PUBLIC_API_URL: "${EXPO_PUBLIC_API_URL:-}"
+        EXPO_PUBLIC_COMMIT: "${SOURCE_COMMIT:-}"
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    expose:
+      - "80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  mysql_data:
+  backend_uploads:

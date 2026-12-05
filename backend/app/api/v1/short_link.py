@@ -3,6 +3,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database.connection import get_db
 from app.api.v1.public_receipt import RECEIPT_TYPES
 from app.services.short_link_service import ShortLinkService
@@ -35,7 +36,7 @@ def ambil_short_link(kode: str, db: Session = Depends(get_db)):
 
 # Halaman /s/{kode} memuat tag OG sendiri (crawler chat membaca halaman ini langsung),
 # lalu meneruskan pengunjung ke halaman struk di server.
-PUBLIC_BASE_URL = "https://tpm.cianjur.space"
+PUBLIC_BASE_URL = settings.public_base_url.rstrip("/")
 VIEW_BASE_URL = f"{PUBLIC_BASE_URL}/api/v1/public/receipt/view"
 
 go_router = APIRouter(tags=["Public Short Link"])

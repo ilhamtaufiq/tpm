@@ -1,6 +1,15 @@
 # Stage 1: Build the Expo web application
 FROM node:20-slim AS build
 
+# Build-time config (Expo meng-inline EXPO_PUBLIC_* saat export web)
+ARG EXPO_PUBLIC_API_URL=""
+ARG EXPO_PUBLIC_COMMIT=""
+ENV EXPO_PUBLIC_API_URL=$EXPO_PUBLIC_API_URL
+ENV EXPO_PUBLIC_COMMIT=$EXPO_PUBLIC_COMMIT
+ENV CI=1
+ENV EXPO_NO_TELEMETRY=1
+ENV NODE_OPTIONS=--max-old-space-size=4096
+
 # Set working directory
 WORKDIR /app
 

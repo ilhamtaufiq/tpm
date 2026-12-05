@@ -6,16 +6,19 @@ import { useMonitorStore } from '../store/useMonitorStore';
 // For physical devices, use your computer's IP address instead of localhost
 const debuggerHost = Constants.expoConfig?.hostUri?.split(`:`)[0];
 
+// Optional override saat build (Coolify / domain lain):
+// set EXPO_PUBLIC_API_URL=https://domain-publik-anda (tanpa /api/v1)
+const ENV_API_URL = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
+
 const getBaseUrl = () => {
+    if (ENV_API_URL) {
+        return ENV_API_URL;
+    }
+
     // Check if running in web browser
     if (typeof window !== 'undefined' && window.location && window.location.hostname) {
         const hostname = window.location.hostname;
         const protocol = window.location.protocol;
-
-        // Auto-detect for .cianjur.space domains (tpm.cianjur.space, tpmv1.cianjur.space, etc)
-        if (hostname.includes('cianjur.space')) {
-            return `${protocol}//${hostname}`;
-        }
 
         if (hostname === 'localhost' || hostname === '127.0.0.1') {
             return `${protocol}//${hostname}:8000`;
@@ -25,6 +28,15 @@ const getBaseUrl = () => {
         if (hostname === 'tpm.test') {
             return 'http://tpm.test:8000';
         }
+
+        // Web development lewat IP/LAN: arahkan ke host Metro + port backend.
+        if (__DEV__ && debuggerHost) {
+            return `http://${debuggerHost}:8000`;
+        }
+
+        // Web produksi: pakai origin yang sama. Nginx/reverse proxy (Coolify)
+        // yang meneruskan /api, /uploads, dan WebSocket ke backend.
+        return `${protocol}//${hostname}`;
     }
 
     // Default fallback (Standalone/Mobile)

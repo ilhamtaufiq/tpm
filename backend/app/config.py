@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     debug: bool = True
     environment: str = "development"
     frontend_url: str = "http://localhost:3000"
+    # Base URL publik aplikasi (dipakai untuk link reset password & short link struk).
+    # Di produksi set ke domain publik, mis. https://tpm.example.com
+    public_base_url: str = "https://tpm.cianjur.space"
 
     # Server
     host: str = "0.0.0.0"

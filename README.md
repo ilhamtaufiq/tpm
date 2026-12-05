@@ -260,6 +260,10 @@ Docker compose akan menjalankan 4 kontainer utama:
 3. **frontend**: Web client yang dibuild static dan dideploy via Nginx (Port `80`).
 4. **tunnel**: Cloudflare Tunnel Agent untuk mengekspos API & Web secara aman dengan SSL HTTPS otomatis tanpa membuka port firewall publik.
 
+### Deploy via Coolify
+
+Untuk production di Coolify gunakan `docker-compose.coolify.yml` (tanpa Cloudflare tunnel, tanpa port publik, domain HTTPS diatur Coolify). Panduan langkah demi langkah ada di [`deploy/COOLIFY.md`](deploy/COOLIFY.md).
+
 ---
 
 ## 📝 Aturan Pengembangan (Dev Guidelines)
