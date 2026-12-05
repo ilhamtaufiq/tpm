@@ -46,7 +46,7 @@ services:
       DEBUG: "${DEBUG:-False}"
       ENVIRONMENT: "production"
       HOST: "0.0.0.0"
-      PORT: "8000"
+      PORT: "8100"
 
       DB_HOST: "mysql"
       DB_PORT: "3306"
@@ -73,13 +73,13 @@ services:
       mysql:
         condition: service_healthy
     expose:
-      - "8000"
+      - "8100"
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8100/health"]
       interval: 15s
       timeout: 5s
       retries: 10
-      start_period: 60s
+      start_period: 30s
 
   frontend:
     build:
@@ -96,8 +96,7 @@ services:
       # Domain tetap diatur di UI Coolify, bukan di env.
       SERVICE_URL_FRONTEND: "/"
     depends_on:
-      backend:
-        condition: service_healthy
+      - backend
     expose:
       - "80"
     healthcheck:

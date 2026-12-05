@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Stage 1: Build the Expo web application
 FROM node:20-slim AS build
 
@@ -18,7 +19,8 @@ WORKDIR /app
 COPY package*.json ./
 # Gunakan npm ci untuk instalasi lebih cepat dan konsisten (wajib ada package-lock.json)
 # Opsional: Gunakan registry mirror, misal dari Cloudflare atau Taobao jika official lambat
-RUN npm config set registry https://registry.npmjs.org/ && \
+RUN --mount=type=cache,target=/root/.npm \
+    npm config set registry https://registry.npmjs.org/ && \
     npm ci --prefer-offline --no-audit
 
 # Copy project files

@@ -30,7 +30,7 @@ class Settings(BaseSettings):
 
     # Server
     host: str = "0.0.0.0"
-    port: int = 8000
+    port: int = 8100
 
     # Database
     db_host: str = "localhost"
@@ -67,7 +67,7 @@ class Settings(BaseSettings):
     def database_url(self) -> str:
         """Construct database URL for SQLAlchemy."""
         return (
-            f"mysql+mysqldb://{self.db_user}:{self.db_password}"
+            f"mysql+pymysql://{self.db_user}:{self.db_password}"
             f"@{self.db_host}:{self.db_port}/{self.db_name}?charset=utf8mb4"
         )
 
