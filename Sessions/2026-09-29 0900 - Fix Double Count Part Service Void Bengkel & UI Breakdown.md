@@ -10,7 +10,7 @@ files: [backend/app/models/mobil.py, backend/app/schemas/mobil.py, frontend/comp
 
 Format: Markdown | Status: DONE | Scope: Backend & Frontend Fixes
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 ## Goal
 

@@ -6,7 +6,7 @@ tags: [tpm, revisi, catatan, roadmap]
 
 Sumber: dokumen *Revisi aplikasi TPM* (22 poin). Catatan ini merangkum hasil analisis kode, status tiap poin, dan rencana pengerjaan.
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]
 
 ## Status Ringkas
 
@@ -116,7 +116,7 @@ Asumsi yang diambil tanpa jawaban dari Anda:
 - Uji web lokal: setelah mengedit, jalankan Metro dengan `--clear` dan pastikan bundle memuat perubahan. Beberapa perubahan tidak terdeteksi tanpa restart.
 - Dependensi (`nativewind`, `react-native-css-interop`, `react-native-worklets`) tidak diubah. Sempat dicoba, tapi tidak perlu.
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]
 
 ## Poin 11 dan 12: Penamaan Data Lama dan Rincian Per Nama (7 Nov)
 

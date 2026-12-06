@@ -8,7 +8,7 @@ agent: claude-code
 files: [backend/app/utils/helpers.py, backend/app/schemas/tanggal.py, backend/app/schemas/keuangan.py, backend/app/schemas/bengkel.py, backend/app/schemas/jasa_angkut.py, backend/app/schemas/karyawan.py, backend/app/schemas/mobil.py, backend/app/services/kas_bank_service.py, backend/scripts/fix_tanggal_masa_depan.py, backend/tests/test_tanggal_transaksi_masa_depan.py, frontend/components/ui/DatePicker.tsx, frontend/components/PaymentModal.tsx, frontend/app/finance/mutasi.tsx, dashboard/src/hooks/useDashboard.ts, dashboard/src/pages/Kas.tsx]
 ---
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 ## Goal
 

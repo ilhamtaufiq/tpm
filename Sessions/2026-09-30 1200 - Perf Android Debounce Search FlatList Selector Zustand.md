@@ -8,7 +8,7 @@ agent: claude-code
 files: [frontend/app/_layout.tsx, frontend/app/mobil/MobilHomeContent.tsx, "frontend/app/(tabs)/history.tsx", frontend/app/jasa-angkut/JasaAngkutHomeContent.tsx, frontend/components/ui/*Selector.tsx]
 ---
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 ## Goal
 

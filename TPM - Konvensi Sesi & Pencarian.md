@@ -4,7 +4,7 @@ tags: [tpm, meta, konvensi]
 
 # TPM — Konvensi Sesi & Pencarian
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]
 
 Tujuan: setiap sesi kerja (chat dengan Claude/Codex/agent lain, atau kerja manual) dicatat sebagai **satu file terpisah** di folder `Sessions/`, bukan ditumpuk di satu file panjang. Ini bikin pencarian — baik manual (Ctrl/Cmd+Shift+F) maupun oleh AI agent (grep/ripgrep) — jauh lebih cepat karena tiap file kecil, judul jelas, dan metadata konsisten.
 
@@ -81,4 +81,4 @@ Kalau pakai **Claude Code / agent berbasis file system** (bukan lewat search bar
 
 Kalau plugin **Dataview** aktif, `TPM - Log Pengembangan.md` bisa otomatis me-list semua sesi tanpa update manual — lihat isi file itu untuk query siap pakai. Tanpa Dataview, kamu update daftar link manual di file yang sama tiap bikin sesi baru (satu baris, tidak berat).
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]

@@ -10,7 +10,7 @@ files: [backend/app/services/kas_bank_service.py, backend/heal_duplicate_kasbank
 
 Format: Markdown | Status: DONE | Scope: Backend & Frontend Fixes
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 ## Goal
 

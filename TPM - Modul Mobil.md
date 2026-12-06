@@ -4,7 +4,7 @@ tags: [tpm, modul, mobil]
 
 # TPM — Modul Jual Beli Mobil
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]
 
 ## Fungsi Operasional
 
@@ -28,4 +28,4 @@ Pencatatan unit mobil masuk, kalkulasi biaya perbaikan/persiapan unit, manajemen
    ```
    Profit bersih dibagikan otomatis ke saldo kas masing-masing investor sesuai persentase kepemilikan modal.
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]

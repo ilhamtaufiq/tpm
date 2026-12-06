@@ -8,7 +8,7 @@ agent: claude
 files: [frontend/components/RelatedBengkelTransactions.tsx, frontend/components/MobilDetail.tsx]
 ---
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 ## Goal
 

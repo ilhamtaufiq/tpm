@@ -8,7 +8,7 @@ agent: claude-code
 files: [backend/app/services/spare_part_service.py, backend/app/services/reports/modal_service.py, backend/app/services/data_import_service.py, backend/app/api/v1/laporan.py, frontend/app/laporan/perubahan-modal.tsx, frontend/utils/reportTemplates.ts, frontend/types/reports.ts, dashboard/src/pages/Reports.tsx, dashboard/src/types/reports.ts, backend/tests/test_modal_setoran_dan_anchor.py]
 ---
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 ## Goal
 

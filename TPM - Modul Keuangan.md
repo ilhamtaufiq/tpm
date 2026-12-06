@@ -4,7 +4,7 @@ tags: [tpm, modul, keuangan, finance]
 
 # TPM — Modul Keuangan (Finance)
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · **Baca dulu**: [[TPM - Aturan Bisnis & Invariant]] — modul ini paling sensitif terhadap invariant finansial + guardrail khusus.
+⬅️ [[TPM - Hub|Kembali ke Hub]] · **Baca dulu**: [[TPM - Aturan Bisnis & Invariant]] — modul ini paling sensitif terhadap invariant finansial + guardrail khusus.
 
 ## Fungsi Operasional
 
@@ -41,7 +41,7 @@ Berlaku untuk Catat Biaya Operasional, Pemberian Kasbon/Piutang, kasbon karyawan
 
 > ⏳ Belum ada daftar Chart of Accounts default / struktur akun standar TPM di README — perlu digali dari `backend/app/models/` atau seed data.
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]
 
 ## Rincian Per Nama (link pendek)
 

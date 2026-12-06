@@ -4,7 +4,7 @@ tags: [tpm, arsitektur, setup]
 
 # TPM — Arsitektur & Setup
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]
 
 ## Arsitektur
 
@@ -95,4 +95,4 @@ Container: `db` (MySQL 8, port 3307) · `backend` (8000) · `frontend` (nginx, p
 - Role **BENGKEL** dapat layout khusus: Home, Inventori, FAB+, Master Data, Absensi.
 - Config tersimpan di `useNavigationStore` (persisted AsyncStorage).
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]

@@ -4,7 +4,7 @@ tags: [tpm, modul, bengkel]
 
 # TPM — Modul Bengkel (Workshop)
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · Lihat juga [[TPM - Aturan Bisnis & Invariant]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · Lihat juga [[TPM - Aturan Bisnis & Invariant]]
 
 ## Fungsi Operasional
 
@@ -32,4 +32,4 @@ Pendaftaran antrian mekanik, Surat Perintah Kerja (SPK), pengelolaan stok sparep
    - **Belum Lunas (Piutang)**: akui Piutang Usaha atas nama pelanggan, HPP tetap tercatat, status pengerjaan → *Selesai*.
    - Transaksi terbayar **tidak boleh dihapus** — wajib di-*void* via Reversal Ledger.
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]

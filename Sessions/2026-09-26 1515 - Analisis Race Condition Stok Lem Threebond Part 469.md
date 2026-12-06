@@ -8,7 +8,7 @@ agent: claude-code
 files: [backend/app/services/transaksi_bengkel_service.py, backend/alembic/versions/20260923_120000_add_qty_correction_to_revaluation.py]
 ---
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 ## Goal
 

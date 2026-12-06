@@ -8,7 +8,7 @@ agent: claude-code
 files: [backend/app/services/reports/modal_service.py, backend/tests/test_laporan_aliran_modal_vs_laba_rugi.py, frontend/app/laporan/perubahan-modal.tsx, frontend/types/reports.ts, TPM - Log Pengembangan.md]
 ---
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 ## Goal
 

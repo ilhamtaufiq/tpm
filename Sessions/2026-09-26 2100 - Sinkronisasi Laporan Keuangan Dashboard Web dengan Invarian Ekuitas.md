@@ -8,7 +8,7 @@ agent: claude-code
 files: [dashboard/src/pages/Reports.tsx, dashboard/src/types/reports.ts, TPM - Log Pengembangan.md]
 ---
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 ## Goal
 

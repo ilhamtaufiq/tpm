@@ -8,7 +8,7 @@ agent: claude
 files: [frontend/components/ui/AppBottomSheet.tsx, frontend/components/ui/BaseModal.tsx]
 ---
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 ## Goal
 

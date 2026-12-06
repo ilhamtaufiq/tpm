@@ -8,7 +8,7 @@ agent: claude-code
 files: [backend/app/services/gaji_akrual_service.py, backend/app/services/absensi_service.py, backend/app/services/slip_gaji_service.py, backend/app/services/reports/base.py, backend/app/services/reports/neraca_service.py, backend/alembic/versions/20261008_120000_absensi_status_add_setengah_hari.py, backend/tests/test_gaji_akrual.py, frontend/app/laporan/neraca.tsx, frontend/types/reports.ts, frontend/utils/reportTemplates.ts, backend/app/services/reports/modal_service.py, backend/tests/test_modal_setoran_dan_anchor.py, backend/app/services/penjualan_mobil_service.py, backend/app/api/v1/penjualan_mobil.py, backend/app/services/mobil_service.py, backend/tests/test_pembatalan_booking_refund.py, frontend/utils/queryClient.ts, frontend/components/MobilDetail.tsx, frontend/components/ui/SupplierFormModal.tsx, frontend/components/ui/MasterDataSelector.tsx, frontend/app/bengkel/purchase/create.tsx, frontend/app/bengkel/purchase/index.tsx, frontend/app/finance/piutang.tsx, frontend/app/finance/hutang.tsx, frontend/services/mobil.ts, frontend/hooks/useMobil.ts]
 ---
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 ## Goal
 

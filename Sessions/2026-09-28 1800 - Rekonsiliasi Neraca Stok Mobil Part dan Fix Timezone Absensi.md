@@ -10,7 +10,7 @@ files: [backend/app/services/reports/modal_service.py, backend/app/services/repo
 
 Format: Markdown | Status: DONE | Scope: Backend & Frontend Fixes
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 ## Goal
 

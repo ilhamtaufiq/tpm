@@ -4,7 +4,7 @@ tags: [tpm, aturan, finansial, dev-guidelines]
 
 # TPM — Aturan Bisnis & Invariant Finansial
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]
 
 ## ⚖️ Invariant Finansial (Critical — jangan dilanggar)
 
@@ -69,9 +69,9 @@ tags: [tpm, aturan, finansial, dev-guidelines]
   - cek konsistensi laporan
   - jalankan typecheck / test relevan
 - Setiap perubahan finance/laporan wajib dicatat di dokumentasi alur keuangan **sebelum** dianggap selesai.
-- Dokumen acuan: [[TPM - Aturan Bisnis & Invariant]] & [[CLAUDE]].
+- Dokumen acuan: [[TPM - Aturan Bisnis & Invariant]] & [[TPM - Hub]].
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]
 
 31. **Pembatalan transaksi bengkel wajib alasan.** `DELETE /transaksi-bengkel/{id}?alasan=` menolak alasan kurang dari 5 karakter. Alasan disimpan di `transaksi_penjualan_bengkel.alasan_batal` dan ditampilkan di detail transaksi yang dibatalkan. Pembatalan otomatis hanya terjadi saat hapus unit (`mobil_service.delete`) dan mengisi alasan sistem; pembatalan penjualan mobil tidak lagi mem-void nota bengkel perbaikan (lihat aturan refund penjualan).
 

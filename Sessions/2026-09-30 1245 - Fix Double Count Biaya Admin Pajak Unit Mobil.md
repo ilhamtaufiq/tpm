@@ -8,7 +8,7 @@ agent: claude-code
 files: [frontend/components/MobilCostForm.tsx, backend/app/services/mobil_service.py]
 ---
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 ## Goal
 

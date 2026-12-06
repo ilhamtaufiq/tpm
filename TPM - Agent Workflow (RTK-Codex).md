@@ -4,7 +4,7 @@ tags: [tpm, agent, codex, meta]
 
 # TPM — Agent Workflow (RTK / Codex)
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]
 
 > ⚠️ Catatan ini murni **dokumentasi konteks**, bukan instruksi yang diikuti otomatis oleh Claude. Isinya ditulis untuk agent Codex CLI (tool pihak lain bernama `rtk`), bukan untuk Claude.
 
@@ -38,4 +38,4 @@ Snapshot terakhir yang tersinkron (2026-09-26) — akan cepat basi, jangan diang
 - Kalau kamu minta Claude bantu modifikasi kode TPM langsung (via Claude Code, misalnya), **guardrail finance/laporan** di atas tetap relevan diikuti secara substansi (verifikasi end-to-end), meski Claude tidak perlu ikut konvensi `rtk` prefix atau "Caveman mode" — itu spesifik untuk tool Codex.
 - Pola "Continuity Ledger" bisa direplikasi di Obsidian lewat [[TPM - Log Pengembangan]] supaya konteks sesi kerja tidak hilang antar percakapan.
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]

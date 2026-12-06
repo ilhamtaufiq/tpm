@@ -8,7 +8,7 @@ agent: codex
 files: [frontend/app/bengkel/index.tsx, frontend/app/bengkel/order.tsx, frontend/app/bengkel/_layout.tsx, frontend/components/BengkelForm.tsx, frontend/app/bengkel/inventory.tsx, frontend/app/bengkel/purchase/index.tsx, frontend/app/bengkel/purchase/create.tsx, frontend/app/bengkel/purchase/_layout.tsx, frontend/app/bengkel/queue.tsx, frontend/components/ui/CustomTabBar.tsx, frontend/app/master-data/index.tsx]
 ---
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 > Seed migrasi dari `CONTINUITY.md` repo (snapshot per 2026-09-26). Format disesuaikan ke konvensi [[TPM - Konvensi Sesi & Pencarian]].
 

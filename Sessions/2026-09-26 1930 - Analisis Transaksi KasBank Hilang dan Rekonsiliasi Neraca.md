@@ -8,7 +8,7 @@ agent: claude
 files: [backend/heal_missing_kasbank.py, frontend/app/laporan/neraca.tsx]
 ---
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · [[TPM - Log Pengembangan|Index Sesi]]
 
 ## Goal
 

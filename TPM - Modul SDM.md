@@ -4,7 +4,7 @@ tags: [tpm, modul, sdm, hrm, payroll]
 
 # TPM — Modul SDM (HRM & Payroll)
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]
 
 ## Fungsi Operasional
 
@@ -25,4 +25,4 @@ Database karyawan, rekam absensi harian terintegrasi, manajemen pengajuan kasbon
 
 Detail: [[TPM - Aturan Bisnis & Invariant]] invariant 23. Kode: `backend/app/services/gaji_akrual_service.py`.
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]

@@ -4,7 +4,7 @@ tags: [tpm, log, jurnal, moc]
 
 # TPM — Log Pengembangan (Index Sesi)
 
-⬅️ [[CLAUDE|Kembali ke Hub]] · Format sesi: [[TPM - Konvensi Sesi & Pencarian]] · Template: [[Templates/TPM Session Template]]
+⬅️ [[TPM - Hub|Kembali ke Hub]] · Format sesi: [[TPM - Konvensi Sesi & Pencarian]] · Template: [[Templates/TPM Session Template]]
 
 > File ini adalah **index**, bukan tempat menulis isi sesi. Isi sesi ditulis satu-file-satu-sesi di folder `Sessions/`. Lihat [[TPM - Konvensi Sesi & Pencarian]] untuk cara bikin sesi baru dan cara pencarian.
 
@@ -58,4 +58,4 @@ Tambahkan baris baru di atas (terbaru dulu) setiap bikin sesi baru:
 | 2026-09-26 | arsitektur | done | [[Sessions/2026-09-26 1500 - Init CLAUDE.md & Sinkronisasi Obsidian]] |
 | 2026-09-26 | bengkel | done | [[Sessions/2026-09-26 0000 - Refactor Header Master Data & Standalone Bengkel Pages]] |
 
-⬅️ [[CLAUDE|Kembali ke Hub]]
+⬅️ [[TPM - Hub|Kembali ke Hub]]
