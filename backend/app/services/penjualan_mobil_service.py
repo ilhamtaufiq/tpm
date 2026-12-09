@@ -1049,46 +1049,14 @@ class PenjualanMobilService:
             piutang.sisa_piutang = Decimal("0")
             piutang.catatan = f"Booking dibatalkan. {catatan_batal}"
 
-        # 4. Cancel related workshop (bengkel) transactions for this car
-        # When booking is cancelled, internal repair transactions become void.
-        bengkel_txs = self.db.query(TransaksiPenjualanBengkel).filter(
-            TransaksiPenjualanBengkel.mobil_id == mobil.id,
-            TransaksiPenjualanBengkel.status_bayar != PaymentStatus.BATAL,
-        ).all()
-
-        for bgl in bengkel_txs:
-            bgl.status_bayar = PaymentStatus.BATAL
-            bgl.catatan = (bgl.catatan or "") + f" | Dibatalkan otomatis saat booking {transaksi.nomor_transaksi} dibatalkan"
-
-            # Cancel linked Piutang internal (bengkel's receivable)
-            self.db.query(PiutangUsaha).filter(
-                PiutangUsaha.nomor_referensi == bgl.nomor_transaksi,
-                PiutangUsaha.status != PiutangStatus.BATAL,
-            ).update({
-                "status": PiutangStatus.BATAL,
-                "sisa_piutang": 0,
-                "catatan": f"Dibatalkan: booking {transaksi.nomor_transaksi} batal"
-            }, synchronize_session='fetch')
-
-            # Cancel linked Hutang internal (mobil's payable)
-            self.db.query(HutangUsaha).filter(
-                HutangUsaha.nomor_referensi == bgl.nomor_transaksi,
-                HutangUsaha.status != HutangStatus.BATAL,
-            ).update({
-                "status": HutangStatus.BATAL,
-                "total_dibayar": 0,
-                "sisa_hutang": 0,
-                "catatan": f"Dibatalkan: booking {transaksi.nomor_transaksi} batal"
-            }, synchronize_session='fetch')
-
-            # Reverse internal KasBank entries created for this bengkel transaction
-            # (MASUK to bengkel unit and KELUAR from mobil unit)
-            self.db.query(KasBank).filter(
-                KasBank.nomor_referensi == bgl.nomor_transaksi,
-            ).update({
-                "keterangan": KasBank.keterangan + f" [VOID - booking batal]",
-                "nominal": 0,
-            }, synchronize_session='fetch')
+# 4. Nota bengkel perbaikan unit TIDAK dibatalkan saat booking batal.
+        # Invarian 22: pembatalan jual = batal transaksi jual, bukan batal modal
+        # unit. Sparepart sudah terpakai dan tidak kembali ke stok, jadi biaya
+        # perbaikan tetap menjadi modal mobil; piutang/hutang internal bengkel
+        # dibiarkan terbuka dan baru diselesaikan saat unit benar-benar terjual.
+        # (Sebelumnya blok ini mem-void nota + piutang/hutang internal + meng-nol-kan
+        # kas, sehingga modal unit kehilangan biaya perbaikan — kasus
+        # BGL2612070004 / D 8874 GO, 9 Des 2026.)
 
         self.db.flush()
 
