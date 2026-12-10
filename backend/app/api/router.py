@@ -43,6 +43,7 @@ from app.api.v1 import (
     data_import,
     system,
     lacak,
+    tiket,
 )
 
 
@@ -96,5 +97,6 @@ api_router.include_router(realtime.router)
 from fastapi import FastAPI
 api_router.include_router(public_receipt.router, prefix="", tags=["Public Receipt"])
 api_router.include_router(short_link.router)
+api_router.include_router(tiket.router)
 api_router.include_router(public_gallery.router, prefix="", tags=["Public Gallery"])
 

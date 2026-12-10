@@ -22,6 +22,7 @@ import RefreshCw from 'lucide-react-native/dist/esm/icons/refresh-cw.js';
 import SlidersHorizontal from 'lucide-react-native/dist/esm/icons/sliders-horizontal.js';
 import UserPlus from 'lucide-react-native/dist/esm/icons/user-plus.js';
 import Bell from 'lucide-react-native/dist/esm/icons/bell.js';
+import Ticket from 'lucide-react-native/dist/esm/icons/ticket.js';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 
@@ -464,7 +465,21 @@ export default function ProfileScreen() {
                         </Pressable>
 
 
-                        {/* DANGER ZONE & SESSION */}
+<Pressable
+                            className="bg-surface p-5 rounded-[40px] border border-transparent shadow-sm flex-row items-center mb-8"
+                            onPress={() => router.push('/tiket')}
+                        >
+                            <View className="w-12 h-12 bg-sky-50 rounded-[20px] items-center justify-center mr-4">
+                                <Ticket size={24} color="#0EA5E9" />
+                            </View>
+                            <View className="flex-1">
+                                <Typography variant="body1" weight="bold" className="text-text mb-0.5">Tiket & Laporan</Typography>
+                                <Typography variant="caption" className="text-textGray">Laporkan masalah atau permintaan fitur</Typography>
+                            </View>
+                            <ChevronRight size={20} color={themeColors.textGray} />
+                        </Pressable>
+
+                                                {/* DANGER ZONE & SESSION */}
                         <Typography variant="caption" weight="bold" className="text-textGray uppercase tracking-[4px] ml-4 mb-4">Sesi & Data</Typography>
 
                         <Pressable

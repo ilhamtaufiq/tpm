@@ -44,6 +44,7 @@ from app.models.perbaikan_data_log import PerbaikanDataLog
 from app.models.pembatalan_keuangan import PembatalanKeuangan
 from app.models.periode_posting import PeriodePosting
 from app.models import pembatalan_filter  # noqa: F401 - pasang filter pengeluaran batal
+from app.models.tiket import Tiket, TiketKomentar
 
 
 __all__ = [
@@ -81,5 +82,7 @@ __all__ = [
     "KasBank",
     "SystemSetting",
     "ClientLog",
+    "Tiket",
+    "TiketKomentar",
 ]
 

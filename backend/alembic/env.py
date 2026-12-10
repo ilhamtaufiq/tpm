@@ -42,6 +42,8 @@ from app.models import (
     PembayaranPiutang,
     KasBank,
     ClientLog,
+    Tiket,
+    TiketKomentar,
 )
 
 # this is the Alembic Config object, which provides
