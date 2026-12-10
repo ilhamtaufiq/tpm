@@ -220,7 +220,7 @@ class MobilPartServiceResponse(BaseModel):
     id: int
     tipe: str
     deskripsi: str
-    qty: int
+    qty: Decimal
     harga_satuan: Decimal
     total: Decimal
     tanggal: date
@@ -261,7 +261,7 @@ class MobilPartServiceCreate(BaseModel):
     tanggal: TanggalTransaksi
     tipe: str
     deskripsi: str
-    qty: int = Field(..., ge=1)
+    qty: Decimal = Field(..., gt=0)
     harga_satuan: Decimal = Field(..., ge=0)
     catatan: Optional[str] = None
 

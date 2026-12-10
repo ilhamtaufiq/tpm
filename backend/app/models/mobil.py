@@ -277,7 +277,7 @@ class MobilPartService(Base, TimestampMixin):
     tanggal: Mapped[date] = mapped_column(Date)
     tipe: Mapped[str] = mapped_column(String(20))  # 'part' or 'service'
     deskripsi: Mapped[str] = mapped_column(String(255))
-    qty: Mapped[int] = mapped_column(Integer, default=1)
+    qty: Mapped[Decimal] = mapped_column(Numeric(15, 2), default=1)
     harga_satuan: Mapped[Decimal] = mapped_column(Numeric(15, 2))
     total: Mapped[Decimal] = mapped_column(Numeric(15, 2))
     catatan: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
