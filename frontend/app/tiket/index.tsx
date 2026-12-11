@@ -3,11 +3,13 @@ import { View, FlatList, Pressable, RefreshControl, Modal, TextInput, ActivityIn
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
 import Plus from 'lucide-react-native/dist/esm/icons/plus.js';
 import X from 'lucide-react-native/dist/esm/icons/x.js';
 import Ticket from 'lucide-react-native/dist/esm/icons/ticket.js';
 import ChevronRight from 'lucide-react-native/dist/esm/icons/chevron-right.js';
 import ImagePlus from 'lucide-react-native/dist/esm/icons/image-plus.js';
+import FileText from 'lucide-react-native/dist/esm/icons/file-text.js';
 
 import { Header } from '../../components/ui/Header';
 import { Typography } from '../../components/ui/Typography';
@@ -49,6 +51,7 @@ export default function TiketListScreen() {
     const [deskripsi, setDeskripsi] = useState('');
     const [kategori, setKategori] = useState<TiketKategori>('BUG');
     const [assets, setAssets] = useState<ImagePicker.ImagePickerAsset[]>([]);
+    const [docs, setDocs] = useState<DocumentPicker.DocumentPickerAsset[]>([]);
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -64,6 +67,16 @@ export default function TiketListScreen() {
         }
     };
 
+    const pickDocs = async () => {
+        const result = await DocumentPicker.getDocumentAsync({
+            multiple: true,
+            copyToCacheDirectory: true,
+        });
+        if (!result.canceled) {
+            setDocs((prev) => [...prev, ...result.assets].slice(0, 5));
+        }
+    };
+
     const list = useMemo(() => data ?? [], [data]);
 
     const submit = async () => {
@@ -74,23 +87,30 @@ export default function TiketListScreen() {
         }
         try {
             const created = await createTiket.mutateAsync({ judul: judul.trim(), deskripsi: deskripsi.trim(), kategori });
-            if (assets.length > 0) {
+            const files = [
+                ...assets.map((a, i) => ({
+                    uri: a.uri,
+                    name: a.fileName || `lampiran-${i + 1}.jpg`,
+                    type: a.mimeType || 'image/jpeg',
+                    blob: (a as any).file,
+                })),
+                ...docs.map((d) => ({
+                    uri: d.uri,
+                    name: d.name || 'dokumen',
+                    type: d.mimeType || 'application/octet-stream',
+                    blob: (d as any).file,
+                })),
+            ];
+            if (files.length > 0) {
                 setUploading(true);
-                await tiketService.uploadLampiran(
-                    created.id,
-                    assets.map((a, i) => ({
-                        uri: a.uri,
-                        name: a.fileName || `lampiran-${i + 1}.jpg`,
-                        type: a.mimeType || 'image/jpeg',
-                        blob: (a as any).file,
-                    }))
-                );
+                await tiketService.uploadLampiran(created.id, files);
             }
             setFormOpen(false);
             setJudul('');
             setDeskripsi('');
             setKategori('BUG');
             setAssets([]);
+            setDocs([]);
         } catch (e) {
             setError(getErrorMessage(e));
         } finally {
@@ -212,7 +232,7 @@ export default function TiketListScreen() {
                         />
 
                         <Typography variant="caption" weight="bold" className="text-textGray mb-2">Lampiran (opsional)</Typography>
-                        <View className="flex-row flex-wrap mb-4">
+                        <View className="flex-row flex-wrap mb-2">
                             {assets.map((a, idx) => (
                                 <View key={`${a.uri}-${idx}`} className="w-16 h-16 rounded-2xl overflow-hidden mr-2 mb-2 bg-surface">
                                     <Image source={{ uri: a.uri }} style={{ width: 64, height: 64 }} />
@@ -224,13 +244,43 @@ export default function TiketListScreen() {
                                     </Pressable>
                                 </View>
                             ))}
+                        </View>
+
+                        {docs.length > 0 ? (
+                            <View className="mb-2">
+                                {docs.map((d, idx) => (
+                                    <View key={`${d.uri}-${idx}`} className="flex-row items-center bg-surface rounded-2xl px-3 py-2 mb-2">
+                                        <FileText size={16} color={themeColors.textGray} />
+                                        <Typography variant="caption" className="flex-1 text-text ml-2" numberOfLines={1}>
+                                            {d.name}
+                                        </Typography>
+                                        <Pressable onPress={() => setDocs((prev) => prev.filter((_, i) => i !== idx))} className="ml-2">
+                                            <X size={14} color={themeColors.textGray} />
+                                        </Pressable>
+                                    </View>
+                                ))}
+                            </View>
+                        ) : null}
+
+                        <View className="flex-row mb-4">
                             {assets.length < 5 ? (
                                 <Pressable
                                     onPress={pickImages}
-                                    className="w-16 h-16 rounded-2xl items-center justify-center mr-2 mb-2"
+                                    className="flex-1 flex-row items-center justify-center rounded-2xl py-3 mr-2"
                                     style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: findPaletteBorder(themeColors) }}
                                 >
-                                    <ImagePlus size={20} color={themeColors.textGray} />
+                                    <ImagePlus size={16} color={themeColors.textGray} />
+                                    <Typography variant="caption" className="text-textGray ml-2">Foto</Typography>
+                                </Pressable>
+                            ) : null}
+                            {docs.length < 5 ? (
+                                <Pressable
+                                    onPress={pickDocs}
+                                    className="flex-1 flex-row items-center justify-center rounded-2xl py-3"
+                                    style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: findPaletteBorder(themeColors) }}
+                                >
+                                    <FileText size={16} color={themeColors.textGray} />
+                                    <Typography variant="caption" className="text-textGray ml-2">Dokumen</Typography>
                                 </Pressable>
                             ) : null}
                         </View>

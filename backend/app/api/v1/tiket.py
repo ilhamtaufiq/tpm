@@ -125,6 +125,13 @@ def add_komentar(
     return komentar
 
 
+TIKET_MAX_BYTES = 10 * 1024 * 1024
+DOKUMEN_EXTS = {
+    ".pdf", ".doc", ".docx", ".xls", ".xlsx",
+    ".csv", ".txt", ".ppt", ".pptx", ".zip", ".rar",
+}
+
+
 def _lampiran_dir(tiket_id: int) -> str:
     base = os.path.realpath(settings.upload_full_path)
     path = os.path.join(base, "tiket", str(tiket_id))
@@ -145,25 +152,25 @@ def upload_lampiran(
     if tiket.status == STATUS_SELESAI:
         raise HTTPException(status_code=400, detail="Tiket sudah selesai")
 
-    max_size = settings.max_file_size
     prepared = []
     for f in files:
         ct = (f.content_type or "").lower()
-        if not ct.startswith("image/") and ct != "application/pdf":
+        ext = os.path.splitext(f.filename or "")[1].lower()
+        if not ct.startswith("image/") and ext not in DOKUMEN_EXTS:
             raise HTTPException(
-                status_code=400, detail="Hanya gambar atau PDF yang dapat dilampirkan"
+                status_code=400,
+                detail="Hanya gambar atau dokumen (PDF/Word/Excel/CSV/TXT/ZIP) yang dapat dilampirkan",
             )
         f.file.seek(0, os.SEEK_END)
         size = f.file.tell()
         f.file.seek(0)
-        if size > max_size:
+        if size > TIKET_MAX_BYTES:
             raise HTTPException(
                 status_code=400,
-                detail=f"Ukuran {f.filename} melebihi {max_size // (1024 * 1024)} MB",
+                detail=f"Ukuran {f.filename} melebihi {TIKET_MAX_BYTES // (1024 * 1024)} MB",
             )
-        ext = os.path.splitext(f.filename or "")[1].lower()
         if not ext:
-            ext = ".pdf" if ct == "application/pdf" else ".jpg"
+            ext = ".jpg" if ct.startswith("image/") else ".bin"
         prepared.append((f, ct, ext))
 
     folder = _lampiran_dir(tiket.id)

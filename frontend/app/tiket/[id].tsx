@@ -3,10 +3,12 @@ import { View, ScrollView, Pressable, TextInput, ActivityIndicator, KeyboardAvoi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
 import * as Linking from 'expo-linking';
 import Send from 'lucide-react-native/dist/esm/icons/send.js';
 import Bot from 'lucide-react-native/dist/esm/icons/bot.js';
 import ImagePlus from 'lucide-react-native/dist/esm/icons/image-plus.js';
+import FileText from 'lucide-react-native/dist/esm/icons/file-text.js';
 import X from 'lucide-react-native/dist/esm/icons/x.js';
 
 import { Header } from '../../components/ui/Header';
@@ -47,26 +49,46 @@ export default function TiketDetailScreen() {
     const deleteLampiran = useDeleteTiketLampiran(tiketId);
 
     const pickLampiran = async () => {
-        const result = await ImagePicker.launchImageLibraryAsync({
+        const image = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ImagePicker.MediaTypeOptions.Images,
             quality: 0.7,
             allowsMultipleSelection: true,
             selectionLimit: 5,
         });
-        if (!result.canceled) {
-            setError(null);
-            try {
-                await uploadLampiran.mutateAsync(
-                    result.assets.map((a, i) => ({
-                        uri: a.uri,
-                        name: a.fileName || `lampiran-${i + 1}.jpg`,
-                        type: a.mimeType || 'image/jpeg',
-                        blob: (a as any).file,
-                    }))
-                );
-            } catch (e) {
-                setError(getErrorMessage(e));
-            }
+        if (image.canceled) return;
+        setError(null);
+        try {
+            await uploadLampiran.mutateAsync(
+                image.assets.map((a, i) => ({
+                    uri: a.uri,
+                    name: a.fileName || `lampiran-${i + 1}.jpg`,
+                    type: a.mimeType || 'image/jpeg',
+                    blob: (a as any).file,
+                }))
+            );
+        } catch (e) {
+            setError(getErrorMessage(e));
+        }
+    };
+
+    const pickDokumen = async () => {
+        const doc = await DocumentPicker.getDocumentAsync({
+            multiple: true,
+            copyToCacheDirectory: true,
+        });
+        if (doc.canceled) return;
+        setError(null);
+        try {
+            await uploadLampiran.mutateAsync(
+                doc.assets.map((d) => ({
+                    uri: d.uri,
+                    name: d.name || 'dokumen',
+                    type: d.mimeType || 'application/octet-stream',
+                    blob: (d as any).file,
+                }))
+            );
+        } catch (e) {
+            setError(getErrorMessage(e));
         }
     };
 
@@ -114,27 +136,19 @@ export default function TiketDetailScreen() {
                     <Typography variant="body2" className="text-textGray">{tiket.deskripsi}</Typography>
                 </View>
 
-                {tiket.lampiran.length > 0 ? (
+                {tiket.lampiran.length > 0 || tiket.status !== 'SELESAI' ? (
                     <View className="bg-surface rounded-[28px] p-4 mb-4">
                         <Typography variant="caption" weight="bold" className="text-textGray uppercase tracking-[3px] mb-3">
                             Lampiran ({tiket.lampiran.length})
                         </Typography>
+
                         <View className="flex-row flex-wrap">
-                            {tiket.lampiran.map((l) => {
+                            {tiket.lampiran.filter((l) => (l.content_type || '').startsWith('image/')).map((l) => {
                                 const url = getFileUrl(`/uploads/${l.file_path}`) as string;
-                                const isImage = (l.content_type || '').startsWith('image/');
                                 return (
                                     <View key={l.id} className="w-24 h-24 rounded-2xl overflow-hidden mr-2 mb-2 bg-background">
-                                        <Pressable onPress={() => Linking.openURL(url)} className="flex-1">
-                                            {isImage ? (
-                                                <Image source={{ uri: url }} style={{ width: 96, height: 96 }} resizeMode="cover" />
-                                            ) : (
-                                                <View className="flex-1 items-center justify-center px-1">
-                                                    <Typography variant="caption" className="text-textGray text-center" numberOfLines={3}>
-                                                        {l.file_name}
-                                                    </Typography>
-                                                </View>
-                                            )}
+                                        <Pressable onPress={() => Linking.openURL(url)}>
+                                            <Image source={{ uri: url }} style={{ width: 96, height: 96 }} resizeMode="cover" />
                                         </Pressable>
                                         {tiket.status !== 'SELESAI' ? (
                                             <Pressable
@@ -148,20 +162,53 @@ export default function TiketDetailScreen() {
                                 );
                             })}
                             {tiket.status !== 'SELESAI' ? (
-                                <Pressable
-                                    onPress={pickLampiran}
-                                    disabled={uploadLampiran.isPending}
-                                    className="w-24 h-24 rounded-2xl items-center justify-center mr-2 mb-2"
-                                    style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: themeColors.textGray }}
-                                >
-                                    {uploadLampiran.isPending ? (
-                                        <ActivityIndicator color={themeColors.primary} />
-                                    ) : (
-                                        <ImagePlus size={22} color={themeColors.textGray} />
-                                    )}
-                                </Pressable>
+                                <>
+                                    <Pressable
+                                        onPress={pickLampiran}
+                                        disabled={uploadLampiran.isPending}
+                                        className="w-24 h-24 rounded-2xl items-center justify-center mr-2 mb-2"
+                                        style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: themeColors.textGray }}
+                                    >
+                                        {uploadLampiran.isPending ? (
+                                            <ActivityIndicator color={themeColors.primary} />
+                                        ) : (
+                                            <ImagePlus size={22} color={themeColors.textGray} />
+                                        )}
+                                    </Pressable>
+                                    <Pressable
+                                        onPress={pickDokumen}
+                                        disabled={uploadLampiran.isPending}
+                                        className="w-24 h-24 rounded-2xl items-center justify-center mr-2 mb-2"
+                                        style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: themeColors.textGray }}
+                                    >
+                                        <FileText size={22} color={themeColors.textGray} />
+                                    </Pressable>
+                                </>
                             ) : null}
                         </View>
+
+                        {tiket.lampiran.filter((l) => !(l.content_type || '').startsWith('image/')).length > 0 ? (
+                            <View className="mt-2">
+                                {tiket.lampiran.filter((l) => !(l.content_type || '').startsWith('image/')).map((l) => {
+                                    const url = getFileUrl(`/uploads/${l.file_path}`) as string;
+                                    return (
+                                        <View key={l.id} className="flex-row items-center bg-background rounded-2xl px-3 py-2 mb-2">
+                                            <FileText size={16} color={themeColors.textGray} />
+                                            <Pressable onPress={() => Linking.openURL(url)} className="flex-1 ml-2">
+                                                <Typography variant="caption" className="text-text" numberOfLines={1}>
+                                                    {l.file_name}
+                                                </Typography>
+                                            </Pressable>
+                                            {tiket.status !== 'SELESAI' ? (
+                                                <Pressable onPress={() => deleteLampiran.mutate(l.id)} className="ml-2">
+                                                    <X size={14} color={themeColors.textGray} />
+                                                </Pressable>
+                                            ) : null}
+                                        </View>
+                                    );
+                                })}
+                            </View>
+                        ) : null}
                     </View>
                 ) : null}
 
