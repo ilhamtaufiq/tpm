@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { View, FlatList, Pressable, RefreshControl, Modal, TextInput, ActivityIndicator } from 'react-native';
+import { View, FlatList, Pressable, RefreshControl, Modal, TextInput, ActivityIndicator, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import Plus from 'lucide-react-native/dist/esm/icons/plus.js';
 import X from 'lucide-react-native/dist/esm/icons/x.js';
 import Ticket from 'lucide-react-native/dist/esm/icons/ticket.js';
 import ChevronRight from 'lucide-react-native/dist/esm/icons/chevron-right.js';
+import ImagePlus from 'lucide-react-native/dist/esm/icons/image-plus.js';
 
 import { Header } from '../../components/ui/Header';
 import { Typography } from '../../components/ui/Typography';
@@ -14,7 +16,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { getCustomTabBarBottomPadding } from '../../components/ui/CustomTabBar';
 import { useUIStore, findPaletteBorder } from '../../store/useUIStore';
 import { useCreateTiket, useTiketList } from '../../hooks/useTiket';
-import { TiketKategori, TiketListItem, TiketStatus } from '../../services/tiket';
+import { tiketService, TiketKategori, TiketListItem, TiketStatus } from '../../services/tiket';
 import { getErrorMessage } from '../../utils/error';
 
 const STATUS_STYLE: Record<string, { bg: string; text: string; label: string }> = {
@@ -46,7 +48,21 @@ export default function TiketListScreen() {
     const [judul, setJudul] = useState('');
     const [deskripsi, setDeskripsi] = useState('');
     const [kategori, setKategori] = useState<TiketKategori>('BUG');
+    const [assets, setAssets] = useState<ImagePicker.ImagePickerAsset[]>([]);
+    const [uploading, setUploading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    const pickImages = async () => {
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            quality: 0.7,
+            allowsMultipleSelection: true,
+            selectionLimit: 5,
+        });
+        if (!result.canceled) {
+            setAssets((prev) => [...prev, ...result.assets].slice(0, 5));
+        }
+    };
 
     const list = useMemo(() => data ?? [], [data]);
 
@@ -57,13 +73,28 @@ export default function TiketListScreen() {
             return;
         }
         try {
-            await createTiket.mutateAsync({ judul: judul.trim(), deskripsi: deskripsi.trim(), kategori });
+            const created = await createTiket.mutateAsync({ judul: judul.trim(), deskripsi: deskripsi.trim(), kategori });
+            if (assets.length > 0) {
+                setUploading(true);
+                await tiketService.uploadLampiran(
+                    created.id,
+                    assets.map((a, i) => ({
+                        uri: a.uri,
+                        name: a.fileName || `lampiran-${i + 1}.jpg`,
+                        type: a.mimeType || 'image/jpeg',
+                        blob: (a as any).file,
+                    }))
+                );
+            }
             setFormOpen(false);
             setJudul('');
             setDeskripsi('');
             setKategori('BUG');
+            setAssets([]);
         } catch (e) {
             setError(getErrorMessage(e));
+        } finally {
+            setUploading(false);
         }
     };
 
@@ -180,11 +211,35 @@ export default function TiketListScreen() {
                             style={{ minHeight: 96, textAlignVertical: 'top' }}
                         />
 
+                        <Typography variant="caption" weight="bold" className="text-textGray mb-2">Lampiran (opsional)</Typography>
+                        <View className="flex-row flex-wrap mb-4">
+                            {assets.map((a, idx) => (
+                                <View key={`${a.uri}-${idx}`} className="w-16 h-16 rounded-2xl overflow-hidden mr-2 mb-2 bg-surface">
+                                    <Image source={{ uri: a.uri }} style={{ width: 64, height: 64 }} />
+                                    <Pressable
+                                        onPress={() => setAssets((prev) => prev.filter((_, i) => i !== idx))}
+                                        className="absolute top-0 right-0 w-5 h-5 bg-black/60 rounded-full items-center justify-center"
+                                    >
+                                        <X size={12} color="#fff" />
+                                    </Pressable>
+                                </View>
+                            ))}
+                            {assets.length < 5 ? (
+                                <Pressable
+                                    onPress={pickImages}
+                                    className="w-16 h-16 rounded-2xl items-center justify-center mr-2 mb-2"
+                                    style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: findPaletteBorder(themeColors) }}
+                                >
+                                    <ImagePlus size={20} color={themeColors.textGray} />
+                                </Pressable>
+                            ) : null}
+                        </View>
+
                         {error ? (
                             <Typography variant="caption" className="text-red-500 mb-3">{error}</Typography>
                         ) : null}
 
-                        <Button title="Kirim Tiket" onPress={submit} loading={createTiket.isPending} />
+                        <Button title={uploading ? 'Mengunggah lampiran...' : 'Kirim Tiket'} onPress={submit} loading={createTiket.isPending || uploading} />
                     </View>
                 </View>
             </Modal>

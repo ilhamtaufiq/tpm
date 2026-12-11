@@ -1,19 +1,25 @@
+import os
+import shutil
+import uuid
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 
 from app.api.deps import DBSession, ManagerUser
+from app.config import settings
 from app.models.tiket import (
     STATUS_BARU,
     STATUS_DIPROSES,
     STATUS_SELESAI,
     Tiket,
     TiketKomentar,
+    TiketLampiran,
 )
 from app.schemas.tiket import (
     KomentarCreate,
     KomentarOut,
+    LampiranOut,
     TiketCreate,
     TiketListOut,
     TiketOut,
@@ -117,3 +123,90 @@ def add_komentar(
     db.commit()
     db.refresh(komentar)
     return komentar
+
+
+def _lampiran_dir(tiket_id: int) -> str:
+    base = os.path.realpath(settings.upload_full_path)
+    path = os.path.join(base, "tiket", str(tiket_id))
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
+@router.post("/{tiket_id}/lampiran", response_model=list[LampiranOut], status_code=201)
+def upload_lampiran(
+    tiket_id: int,
+    db: DBSession,
+    current_user: ManagerUser,
+    files: List[UploadFile] = File(...),
+):
+    tiket = db.query(Tiket).filter(Tiket.id == tiket_id).first()
+    if not tiket:
+        raise HTTPException(status_code=404, detail="Tiket tidak ditemukan")
+    if tiket.status == STATUS_SELESAI:
+        raise HTTPException(status_code=400, detail="Tiket sudah selesai")
+
+    max_size = settings.max_file_size
+    prepared = []
+    for f in files:
+        ct = (f.content_type or "").lower()
+        if not ct.startswith("image/") and ct != "application/pdf":
+            raise HTTPException(
+                status_code=400, detail="Hanya gambar atau PDF yang dapat dilampirkan"
+            )
+        f.file.seek(0, os.SEEK_END)
+        size = f.file.tell()
+        f.file.seek(0)
+        if size > max_size:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ukuran {f.filename} melebihi {max_size // (1024 * 1024)} MB",
+            )
+        ext = os.path.splitext(f.filename or "")[1].lower()
+        if not ext:
+            ext = ".pdf" if ct == "application/pdf" else ".jpg"
+        prepared.append((f, ct, ext))
+
+    folder = _lampiran_dir(tiket.id)
+    rows: list[TiketLampiran] = []
+    for f, ct, ext in prepared:
+        name = f"{uuid.uuid4().hex}{ext}"
+        with open(os.path.join(folder, name), "wb") as buffer:
+            shutil.copyfileobj(f.file, buffer)
+        row = TiketLampiran(
+            tiket_id=tiket.id,
+            file_path=f"tiket/{tiket.id}/{name}",
+            file_name=(f.filename or name)[:255],
+            content_type=ct,
+            uploaded_by=current_user.id,
+        )
+        db.add(row)
+        rows.append(row)
+
+    if tiket.status == STATUS_BARU:
+        tiket.status = STATUS_DIPROSES
+    db.commit()
+    for row in rows:
+        db.refresh(row)
+    return rows
+
+
+@router.delete("/{tiket_id}/lampiran/{lampiran_id}")
+def delete_lampiran(
+    tiket_id: int, lampiran_id: int, db: DBSession, current_user: ManagerUser
+):
+    row = (
+        db.query(TiketLampiran)
+        .filter(TiketLampiran.id == lampiran_id, TiketLampiran.tiket_id == tiket_id)
+        .first()
+    )
+    if not row:
+        raise HTTPException(status_code=404, detail="Lampiran tidak ditemukan")
+
+    full_path = os.path.join(os.path.realpath(settings.upload_full_path), row.file_path)
+    db.delete(row)
+    db.commit()
+    try:
+        os.remove(full_path)
+    except FileNotFoundError:
+        pass
+    return {"message": "Lampiran dihapus"}

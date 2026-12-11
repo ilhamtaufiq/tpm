@@ -31,6 +31,17 @@ class KomentarOut(BaseModel):
     created_at: datetime
 
 
+class LampiranOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    tiket_id: int
+    file_path: str
+    file_name: str
+    content_type: str = ""
+    created_at: datetime
+
+
 class TiketListOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -49,3 +60,4 @@ class TiketOut(TiketListOut):
     deskripsi: str
     closed_at: Optional[datetime] = None
     komentar: List[KomentarOut] = []
+    lampiran: List[LampiranOut] = []

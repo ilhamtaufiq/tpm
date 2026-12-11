@@ -37,6 +37,11 @@ class Tiket(Base, TimestampMixin):
         cascade="all, delete-orphan",
         order_by="TiketKomentar.id",
     )
+    lampiran: Mapped[list["TiketLampiran"]] = relationship(
+        back_populates="tiket",
+        cascade="all, delete-orphan",
+        order_by="TiketLampiran.id",
+    )
 
 
 class TiketKomentar(Base, TimestampMixin):
@@ -53,3 +58,20 @@ class TiketKomentar(Base, TimestampMixin):
     isi: Mapped[str] = mapped_column(Text)
 
     tiket: Mapped["Tiket"] = relationship(back_populates="komentar")
+
+
+class TiketLampiran(Base, TimestampMixin):
+    __tablename__ = "tiket_lampiran"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    tiket_id: Mapped[int] = mapped_column(
+        ForeignKey("tiket.id", ondelete="CASCADE"), index=True
+    )
+    file_path: Mapped[str] = mapped_column(String(255))
+    file_name: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(100), default="")
+    uploaded_by: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id"), nullable=True
+    )
+
+    tiket: Mapped["Tiket"] = relationship(back_populates="lampiran")

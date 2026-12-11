@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { tiketService, TiketCreateData, TiketStatus } from '../services/tiket';
+import { tiketService, TiketCreateData, TiketStatus, UploadAsset } from '../services/tiket';
 
 export const useTiketList = (status?: TiketStatus) =>
     useQuery({
@@ -36,6 +36,22 @@ export const useAddTiketKomentar = (id: number) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (isi: string) => tiketService.addKomentar(id, isi),
+        onSuccess: () => qc.invalidateQueries({ queryKey: ['tiket'] }),
+    });
+};
+
+export const useUploadTiketLampiran = (id: number) => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (files: UploadAsset[]) => tiketService.uploadLampiran(id, files),
+        onSuccess: () => qc.invalidateQueries({ queryKey: ['tiket'] }),
+    });
+};
+
+export const useDeleteTiketLampiran = (id: number) => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (lampiranId: number) => tiketService.deleteLampiran(id, lampiranId),
         onSuccess: () => qc.invalidateQueries({ queryKey: ['tiket'] }),
     });
 };
