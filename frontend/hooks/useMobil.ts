@@ -94,6 +94,20 @@ export const usePenjualanMobilList = (params?: any) => {
     });
 };
 
+export const useUpdateHargaJualMobil = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, harga_jual }: { id: number; harga_jual: number }) =>
+            mobilService.updateHargaJualMobil(id, harga_jual),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['penjualan_mobil'] });
+            queryClient.invalidateQueries({ queryKey: ['mobils'] });
+            queryClient.invalidateQueries({ queryKey: ['piutang_list'] });
+            queryClient.invalidateQueries({ queryKey: ['dashboard_summary'] });
+        },
+    });
+};
+
 export const usePayPenjualanMobil = () => {
     const queryClient = useQueryClient();
     return useMutation({

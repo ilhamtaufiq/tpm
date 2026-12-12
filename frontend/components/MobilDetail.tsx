@@ -36,7 +36,7 @@ import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left.js';
 import ChevronRight from 'lucide-react-native/dist/esm/icons/chevron-right.js';
 import * as ImagePicker from 'expo-image-picker';
 import { Video, ResizeMode } from 'expo-av';
-import { useMobilDetail, useUploadMedia, useDeleteMedia, usePenjualanMobilList, usePayPenjualanMobil, useCancelBookingMobil, useCancelSaleMobil } from '../hooks/useMobil';
+import { useMobilDetail, useUploadMedia, useDeleteMedia, usePenjualanMobilList, usePayPenjualanMobil, useCancelBookingMobil, useCancelSaleMobil, useUpdateHargaJualMobil } from '../hooks/useMobil';
 import { useQueryClient } from '@tanstack/react-query';
 import { offlineAwareWrite } from '../services/offlineQueue';
 import { useHutangList } from '../hooks/useKeuangan';
@@ -126,6 +126,10 @@ export const MobilDetail = ({ unit: initialUnit, onClose, onEdit, onSell }: Mobi
     const [isConfirmingCancel, setIsConfirmingCancel] = useState(false);
     const [cancelError, setCancelError] = useState<string | null>(null);
     const [paymentModalVisible, setPaymentModalVisible] = useState(false);
+    const [hargaModalVisible, setHargaModalVisible] = useState(false);
+    const [hargaJualInput, setHargaJualInput] = useState('');
+    const [hargaJualError, setHargaJualError] = useState<string | null>(null);
+    const updateHargaJualMutation = useUpdateHargaJualMobil();
     const [hutangModalVisible, setHutangModalVisible] = useState(false);
     const [shareSuccess, setShareSuccess] = useState(false);
 
@@ -142,6 +146,26 @@ export const MobilDetail = ({ unit: initialUnit, onClose, onEdit, onSell }: Mobi
         (tx: any) => tx.mobil_id === activeUnit?.id && tx.status_bayar !== 'BATAL'
     );
     const cancelMutation = useCancelBookingMobil();
+
+    const handleSimpanHargaJual = async () => {
+        if (!activeTx) return;
+        const nominal = parseNumber(hargaJualInput) || 0;
+        if (nominal <= 0) {
+            setHargaJualError('Harga jual harus lebih dari 0');
+            return;
+        }
+        try {
+            setHargaJualError(null);
+            await updateHargaJualMutation.mutateAsync({ id: activeTx.id, harga_jual: nominal });
+            setHargaModalVisible(false);
+            appAlert('Sukses', 'Harga jual diperbarui');
+            onClose();
+        } catch (e: any) {
+            setHargaJualError(
+                e?.response?.data?.detail || e?.message || 'Gagal mengubah harga jual'
+            );
+        }
+    };
     const cancelSaleMutation = useCancelSaleMobil();
     const [showCancelSaleModal, setShowCancelSaleModal] = useState(false);
     const [cancelSaleAlasan, setCancelSaleAlasan] = useState('');
@@ -811,6 +835,17 @@ export const MobilDetail = ({ unit: initialUnit, onClose, onEdit, onSell }: Mobi
                                         <Typography variant="h3" weight="bold" className="text-red-500">{formatCurrency(activeTx.sisa_bayar)}</Typography>
                                     </View>
 
+                                    <Pressable
+                                        onPress={() => {
+                                            setHargaJualInput(String(Number(activeTx.harga_jual || 0)));
+                                            setHargaJualError(null);
+                                            setHargaModalVisible(true);
+                                        }}
+                                        className="flex-row items-center justify-center py-3 rounded-2xl border-2 border-amber-300 mb-6"
+                                    >
+                                        <Typography weight="bold" className="text-amber-700">Ubah Harga Jual</Typography>
+                                    </Pressable>
+
                                     <View className="bg-surface/50 border border-amber-200 py-4 rounded-2xl items-center mb-6">
                                         <Info size={18} color="#D97706" />
                                         <Typography weight="bold" className="text-amber-700 text-xs ml-2 text-center px-4">Pastikan nominal yang diterima sesuai dengan sisa pelunasan</Typography>
@@ -1436,6 +1471,67 @@ export const MobilDetail = ({ unit: initialUnit, onClose, onEdit, onSell }: Mobi
                 </View>
             </Modal>
 
+
+            {/* Ubah Harga Jual Modal */}
+            <Modal
+                visible={hargaModalVisible}
+                transparent
+                animationType="slide"
+                onRequestClose={() => setHargaModalVisible(false)}
+            >
+                <View className="flex-1 bg-black/60 justify-end">
+                    <View className="bg-surface rounded-t-[36px] px-6 pt-8 pb-10">
+                        <View className="flex-row justify-between items-center mb-6">
+                            <View>
+                                <Typography variant="h2" weight="bold" className="text-textMain">Ubah Harga Jual</Typography>
+                                <Typography variant="caption" className="text-textGray mt-1">{activeTx?.nomor_transaksi}</Typography>
+                            </View>
+                            <Pressable
+                                onPress={() => setHargaModalVisible(false)}
+                                className="w-10 h-10 bg-background rounded-2xl items-center justify-center"
+                            >
+                                <X size={18} color={themeColors.textGray} />
+                            </Pressable>
+                        </View>
+
+                        {hargaJualError && (
+                            <View className="bg-red-50 p-4 rounded-xl mb-4 border border-red-200">
+                                <Typography className="text-red-600 text-sm">{hargaJualError}</Typography>
+                            </View>
+                        )}
+
+                        <View className="bg-amber-50 p-5 rounded-2xl mb-6 border border-amber-100">
+                            <Typography variant="caption" className="text-amber-500 font-bold uppercase tracking-wider text-[10px] mb-1">Harga jual saat ini</Typography>
+                            <Typography variant="h3" weight="bold" className="text-amber-600">{formatCurrency(activeTx?.harga_jual || 0)}</Typography>
+                            <Typography variant="caption" className="text-amber-500 mt-2">
+                                DP terbayar {formatCurrency(activeTx?.dp || 0)} · sisa {formatCurrency(activeTx?.sisa_bayar || 0)}
+                            </Typography>
+                        </View>
+
+                        <Typography weight="bold" className="text-textMain mb-2">Harga Jual Baru</Typography>
+                        <TextInput
+                            className="bg-background border border-transparent rounded-2xl px-5 py-4 text-lg font-bold text-textMain mb-6"
+                            value={formatNumber(hargaJualInput)}
+                            onChangeText={(val) => setHargaJualInput(String(parseNumber(val)))}
+                            keyboardType="numeric"
+                            placeholder="0"
+                            placeholderTextColor={themeColors.textGray}
+                        />
+
+                        <Pressable
+                            onPress={handleSimpanHargaJual}
+                            disabled={updateHargaJualMutation.isPending}
+                            className="bg-primary py-4 rounded-2xl items-center"
+                        >
+                            {updateHargaJualMutation.isPending ? (
+                                <ActivityIndicator color="white" />
+                            ) : (
+                                <Typography weight="bold" className="text-white">Simpan Harga Baru</Typography>
+                            )}
+                        </Pressable>
+                    </View>
+                </View>
+            </Modal>
 
             {activeTx && activeTx.piutang_id && (
                 <PaymentModal

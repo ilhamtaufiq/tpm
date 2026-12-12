@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import DBSession, CurrentUser, ManagerUser, MobilUnitUser
 from app.schemas.mobil import (
+    HargaJualUpdate,
     TransaksiMobilCreate,
     TransaksiMobilResponse,
     InvestorDisbursementDetailResponse,
@@ -241,6 +242,18 @@ def update_payment(
     else:
         payment_entries = [(data.metode_bayar or PaymentMethod.TUNAI, data.jumlah_bayar, None)]
     return service.update_payment(transaksi_id, data.jumlah_bayar, payment_entries, current_user.id)
+
+
+@router.patch("/{transaksi_id}/harga-jual", response_model=TransaksiMobilResponse)
+def update_harga_jual(
+    transaksi_id: int,
+    data: HargaJualUpdate,
+    db: DBSession,
+    current_user: MobilUnitUser,
+):
+    """Ubah harga jual transaksi booking/cicilan sebelum lunas."""
+    service = PenjualanMobilService(db)
+    return service.update_harga_jual(transaksi_id, data.harga_jual, current_user.id)
 
 
 @router.post("/{transaksi_id}/cancel", response_model=TransaksiMobilResponse)

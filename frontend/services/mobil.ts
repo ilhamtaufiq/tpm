@@ -98,6 +98,10 @@ export const mobilService = {
         const response = await api.patch(`/penjualan-mobil/${id}/payment`, data);
         return response.data;
     },
+    updateHargaJualMobil: async (id: number, harga_jual: number) => {
+        const response = await api.patch(`/penjualan-mobil/${id}/harga-jual`, { harga_jual });
+        return response.data;
+    },
     cancelBookingMobil: async (id: number, data: { penalti: number; refund_mode?: 'LANGSUNG' | 'HUTANG'; refund_payments?: { metode: string; kas_jenis?: string; nominal: number }[]; alasan?: string }) => {
         const response = await api.post(`/penjualan-mobil/${id}/cancel`, data);
         return response.data;

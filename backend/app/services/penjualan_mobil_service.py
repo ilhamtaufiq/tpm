@@ -38,6 +38,7 @@ from app.utils.db_schema import ensure_hutang_sumber_enum
 from app.utils.workshop_finance import internal_mobil_workshop_filters
 from app.models.keuangan import KasBank
 from app.models.pembatalan_keuangan import PembatalanKeuangan
+from app.models.perbaikan_data_log import PerbaikanDataLog
 from sqlalchemy.exc import SQLAlchemyError
 
 
@@ -785,6 +786,103 @@ class PenjualanMobilService:
             "size": limit,
             "pages": pages,
         }
+
+    def update_harga_jual(
+        self,
+        transaksi_id: int,
+        harga_baru: Decimal,
+        user_id: Optional[int] = None,
+    ) -> TransaksiPenjualanMobil:
+        """Ubah harga jual sebelum lunas; piutang, sisa, dan laba ikut disesuaikan."""
+        transaksi = self.get_by_id(transaksi_id)
+
+        if transaksi.status_bayar in (PaymentStatus.LUNAS, PaymentStatus.BATAL):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Harga jual tidak bisa diubah: transaksi sudah lunas/batal",
+            )
+
+        if harga_baru <= 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Harga jual harus lebih dari 0",
+            )
+
+        sudah_bayar = Decimal(transaksi.dp or 0)
+        if harga_baru <= sudah_bayar:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "Harga jual harus lebih besar dari total pembayaran yang sudah masuk "
+                    f"(Rp{sudah_bayar:,.0f})"
+                ),
+            )
+
+        mobil = (
+            self.db.query(Mobil)
+            .options(joinedload(Mobil.bengkel_perbaikan))
+            .filter(Mobil.id == transaksi.mobil_id)
+            .first()
+        )
+        hpp_accounting = mobil.hpp if mobil else transaksi.total_modal
+        real_total_modal = (
+            mobil.hpp + mobil.total_part_service if mobil else transaksi.total_modal
+        )
+        laba_kotor = harga_baru - hpp_accounting
+        laba_split_investor = harga_baru - real_total_modal
+        laba_investor, _ = self._calculate_profit_split(
+            laba_split_investor,
+            mobil.tipe_kepemilikan if mobil else transaksi.tipe_kepemilikan,
+            mobil.persentase_investor if mobil else transaksi.persentase_investor,
+            mobil.nominal_investor if mobil else Decimal("0"),
+            real_total_modal,
+        )
+
+        lama = transaksi.harga_jual
+        transaksi.harga_jual = harga_baru
+        transaksi.sisa_bayar = harga_baru - sudah_bayar
+        transaksi.status_bayar = (
+            PaymentStatus.CICILAN if sudah_bayar > 0 else PaymentStatus.BELUM_LUNAS
+        )
+        transaksi.laba_kotor = laba_kotor
+        # Split investor tetap ditunda sampai lunas (sama seperti alur booking).
+        transaksi.laba_investor = Decimal("0")
+        transaksi.laba_tpm = laba_kotor
+
+        piutang = (
+            self.db.query(PiutangUsaha)
+            .filter(
+                PiutangUsaha.nomor_referensi == transaksi.nomor_transaksi,
+                PiutangUsaha.sumber == PiutangSource.JUAL_BELI_MOBIL,
+            )
+            .first()
+        )
+        if piutang:
+            piutang.nominal_piutang = harga_baru
+            piutang.sisa_piutang = harga_baru - piutang.total_dibayar
+            piutang.status = (
+                PiutangStatus.BELUM_LUNAS
+                if piutang.total_dibayar == 0
+                else PiutangStatus.SEBAGIAN
+            )
+
+        if mobil:
+            mobil.harga_jual = harga_baru
+
+        self.db.add(
+            PerbaikanDataLog(
+                jenis="UBAH_HARGA_JUAL_MOBIL",
+                nomor_referensi=transaksi.nomor_transaksi,
+                ringkasan=f"Harga jual {lama:,.0f} -> {harga_baru:,.0f}",
+                sebelum=str(lama),
+                sesudah=str(harga_baru),
+                user_id=user_id,
+            )
+        )
+
+        self.db.commit()
+        self.db.refresh(transaksi)
+        return transaksi
 
     def update_payment(
         self,

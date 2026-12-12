@@ -115,6 +115,12 @@ class PaymentItem(BaseModel):
     kas_jenis: Optional[KasBankJenis] = None
     catatan: Optional[str] = None
 
+class HargaJualUpdate(BaseModel):
+    """Ubah harga jual transaksi mobil sebelum lunas."""
+
+    harga_jual: Decimal = Field(..., gt=0)
+
+
 class TransaksiMobilCreate(BaseModel):
     tanggal: TanggalTransaksi
     mobil_id: int
