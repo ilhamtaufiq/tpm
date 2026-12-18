@@ -16,7 +16,7 @@ export const Card = ({ className, variant = 'elevated', ...props }: CardProps) =
     return (
         <View
             className={cn(
-                'bg-surface rounded-2xl p-4',
+                'bg-surface rounded-2xl p-4 border border-border',
                 variant === 'elevated' && 'shadow-sm elevation-2',
                 variant === 'outlined' && 'border border-border',
                 variant === 'flat' && 'bg-surface',

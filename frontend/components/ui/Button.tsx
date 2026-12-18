@@ -27,7 +27,7 @@ export interface ButtonProps extends Omit<PressableProps, 'className' | 'style'>
 }
 
 const SIZE_STYLES: Record<NonNullable<ButtonProps['size']>, { container: ViewStyle; text: TextStyle }> = {
-    sm: { container: { paddingHorizontal: 12, paddingVertical: 10, minHeight: 40 }, text: { fontSize: 12 } },
+    sm: { container: { paddingHorizontal: 14, paddingVertical: 10, minHeight: 44 }, text: { fontSize: 13 } },
     md: { container: { paddingHorizontal: 16, paddingVertical: 12, minHeight: 48 }, text: { fontSize: 14 } },
     lg: { container: { paddingHorizontal: 24, paddingVertical: 16, minHeight: 56 }, text: { fontSize: 18 } },
 };
@@ -115,6 +115,9 @@ export const Button = ({
 
     return (
         <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={props.accessibilityLabel ?? title}
+            accessibilityState={{ disabled: isDisabled, busy: loading }}
             disabled={isDisabled}
             onPressIn={() => setIsPressed(true)}
             onPressOut={() => setIsPressed(false)}

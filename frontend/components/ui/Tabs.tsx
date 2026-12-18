@@ -56,6 +56,9 @@ export const Tabs = ({
                 return (
                     <RNPressable
                         key={item.value}
+                        accessibilityRole="tab"
+                        accessibilityLabel={item.label}
+                        accessibilityState={{ selected: isActive }}
                         onPress={() => onChange(item.value)}
                         style={({ pressed }) => ({
                             opacity: pressed ? 0.7 : 1,
@@ -65,7 +68,7 @@ export const Tabs = ({
                             borderRadius: 20,
                         })}
                         className={cn(
-                            "py-2.5",
+                            "py-2.5 min-h-[44px]",
                             variant === 'segmented' ? "flex-1 px-2" : "px-5",
                             isActive && variant === 'segmented' ? "bg-surface shadow-sm border border-transparent" : "",
                             isActive && variant === 'pill' ? "bg-primary border border-primary" : "",
@@ -86,7 +89,7 @@ export const Tabs = ({
                             variant="caption"
                             weight={isActive ? "bold" : "medium"}
                             className={cn(
-                                "tracking-tight uppercase text-[9px]",
+                                "tracking-tight text-xs",
                                 isActive ? (variant === 'pill' ? "text-white" : "text-primary") : "text-textGray"
                             )}
                         >
@@ -94,11 +97,11 @@ export const Tabs = ({
                         </Typography>
                         {(item.count !== undefined || item.badge !== undefined) && (
                             <View className={cn(
-                                "ml-1.5 px-1.5 min-w-[18px] h-4 rounded-full items-center justify-center",
+                                "ml-1.5 px-1.5 min-w-[20px] h-5 rounded-full items-center justify-center",
                                 isActive ? (variant === 'pill' ? "bg-white/25" : "bg-primary/20") : "bg-background"
                             )}>
                                 <Typography className={cn(
-                                    "text-[9px] font-bold",
+                                    "text-xs font-bold",
                                     isActive ? (variant === 'pill' ? "text-white" : "text-primary") : "text-textGray"
                                 )}>
                                     {item.count ?? item.badge}
