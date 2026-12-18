@@ -17,6 +17,8 @@ WORKDIR /app
 # Install dependencies
 # Install dependencies with caching and faster registry (optional)
 COPY package*.json ./
+# patches/ harus ada sebelum npm ci supaya postinstall patch-package bisa menerapkan patch
+COPY patches ./patches
 # Gunakan npm ci untuk instalasi lebih cepat dan konsisten (wajib ada package-lock.json)
 # Opsional: Gunakan registry mirror, misal dari Cloudflare atau Taobao jika official lambat
 RUN --mount=type=cache,target=/root/.npm \
