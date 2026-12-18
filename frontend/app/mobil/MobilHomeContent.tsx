@@ -62,6 +62,7 @@ import { Karyawan } from '../../services/sdm';
 import { Header } from '../../components/ui/Header';
 import { getCustomTabBarBottomPadding } from '../../components/ui/CustomTabBar';
 import { useDeferredReady } from '../../hooks/useDeferredReady';
+import { useResponsive } from '../../hooks/useResponsive';
 import { labelSetoran, isSetoranAutoNote } from '../../utils/setoranTunai';
 
 const MobilCardMedia = React.memo(({ media }: { media?: any[] }) => {
@@ -69,8 +70,11 @@ const MobilCardMedia = React.memo(({ media }: { media?: any[] }) => {
     // gambar terus-menerus di list (lag di Android). Foto lain tetap ada di detail.
     if (!media || media.length === 0) {
         return (
-            <View className="absolute w-full h-full items-center justify-center bg-emerald-50">
-                <Car size={32} color="#10B981" opacity={0.2} />
+            <View className="absolute w-full h-full items-center justify-center bg-background px-2">
+                <Car size={32} color="#64748B" opacity={0.45} />
+                <Typography variant="caption" className="text-textGray mt-1 text-center">
+                    Belum ada foto
+                </Typography>
             </View>
         );
     }
@@ -110,6 +114,7 @@ type MobilCardHandlers = {
 // me-mount semua kartu sekaligus dan render ulang semuanya tiap state layar berubah.
 const MobilListCard = React.memo(function MobilListCard({ item, handlers }: { item: any; handlers: MobilCardHandlers }) {
     const themeColors = useUIStore((s) => s.themeColors);
+    const { isDesktop } = useResponsive();
     const status = String(item.status || '').toLowerCase();
     return (
         <Pressable
@@ -118,21 +123,21 @@ const MobilListCard = React.memo(function MobilListCard({ item, handlers }: { it
         >
             <View className="overflow-hidden p-4 flex-row gap-3 items-stretch">
                 {/* Image Section (40%) */}
-                <View style={{ flex: 0.4 }} className="rounded-2xl overflow-hidden relative bg-background min-h-[140px]">
+                <View style={isDesktop ? { width: 220 } : { flex: 0.4 }} className="rounded-2xl overflow-hidden relative bg-background min-h-[140px]">
                     <MobilCardMedia media={item.media} />
                     
                     {/* Status Badge Top Left */}
     <View className="absolute top-2 left-2 right-2 flex-row flex-wrap gap-1">
                         {String(item.status_bayar_beli || '').toUpperCase() !== 'LUNAS' && (
                             <View className="bg-rose-600/80 backdrop-blur-md px-2 py-1 rounded-lg border border-white/20 self-start">
-                                <Typography variant="caption" weight="bold" className="text-white uppercase tracking-widest text-[8px]">
+                                <Typography variant="caption" weight="bold" className="text-white uppercase text-xs">
                                     HUTANG
                                 </Typography>
                             </View>
                         )}
                         {status === 'booking' && (
                             <View className="bg-amber-500/80 backdrop-blur-md px-2 py-1 rounded-lg border border-white/20 self-start">
-                                <Typography variant="caption" weight="bold" className="text-white uppercase tracking-widest text-[8px]">
+                                <Typography variant="caption" weight="bold" className="text-white uppercase text-xs">
                                     PIUTANG
                                 </Typography>
                             </View>
@@ -142,7 +147,7 @@ const MobilListCard = React.memo(function MobilListCard({ item, handlers }: { it
                 </View>
 
                 {/* Detail Section (60%) */}
-                <View style={{ flex: 0.6 }} className="flex-col justify-between py-1 pr-1">
+                <View style={{ flex: 1 }} className="flex-col justify-between py-1 pr-1 min-w-0">
                     <View>
                         <View className="flex-row justify-between items-start mb-1 gap-2">
                             <Typography variant="h3" weight="bold" className={`${Platform.OS === 'android' ? 'text-xs' : 'text-sm'} text-textMain leading-tight flex-shrink`} numberOfLines={2}>
@@ -153,7 +158,7 @@ const MobilListCard = React.memo(function MobilListCard({ item, handlers }: { it
                                 status === 'booking' ? 'bg-amber-50' : 
                                 'bg-blue-50'
                             }`}>
-                                <Typography weight="bold" className={`text-[8px] uppercase ${
+                                <Typography weight="bold" className={`text-xs uppercase ${
                                     status === 'tersedia' ? 'text-emerald-700' : 
                                     status === 'booking' ? 'text-amber-700' : 
                                     'text-blue-700'
@@ -166,48 +171,59 @@ const MobilListCard = React.memo(function MobilListCard({ item, handlers }: { it
                         <Typography variant="h2" weight="bold" className="text-primary text-base">
                             {formatCurrency(Number(item.harga_jual || 0))}
                         </Typography>
-                        <Typography variant="caption" weight="bold" className="text-textGray text-[10px] mb-2">
+                        <Typography variant="caption" weight="bold" className="text-textGray mb-2">
                             {item.nomor_plat} · {item.tahun}
                         </Typography>
 
                         <View className="flex-row flex-wrap gap-2 mb-2">
                             <View className="flex-row items-center bg-background px-2 py-1 rounded-md border border-transparent">
-                                <GaugeCircle size={10} color={themeColors.textGray} />
-                                <Typography className="text-textGray text-[9px] font-medium ml-1.5">{(item.kilometer || 0).toLocaleString()} km</Typography>
+                                <GaugeCircle size={14} color={themeColors.textGray} />
+                                <Typography className="text-textGray text-xs font-medium ml-1.5">{(item.kilometer || 0).toLocaleString()} km</Typography>
                             </View>
                             <View className="flex-row items-center bg-background px-2 py-1 rounded-md border border-transparent">
-                                <Settings size={10} color={themeColors.textGray} />
-                                <Typography className="text-textGray text-[9px] font-medium ml-1.5">{item.transmisi || 'AT'}</Typography>
+                                <Settings size={14} color={themeColors.textGray} />
+                                <Typography className="text-textGray text-xs font-medium ml-1.5">{item.transmisi || 'AT'}</Typography>
                             </View>
                         </View>
                     </View>
 
                     <View className="flex-row justify-end space-x-2 border-t border-transparent pt-3 mt-1">
                         <Pressable
-                            className="w-8 h-8 bg-emerald-50 rounded-lg items-center justify-center border border-emerald-100 active:bg-emerald-100"
+                            accessibilityRole="button"
+                            accessibilityLabel={`Bagikan mobil ${item.merek || ''} ${item.model || ''}`}
+                            className="w-11 h-11 bg-emerald-50 rounded-lg items-center justify-center border border-emerald-100 active:bg-emerald-100"
                             onPress={() => handlers.onShare(item)}
                         >
-                            <Share2 size={14} color="#10B981" />
+                            <Share2 size={18} color="#059669" />
                         </Pressable>
                         {(status === 'tersedia' || status === 'booking') && (
                             <Pressable
-                                className="w-8 h-8 bg-emerald-50 rounded-lg items-center justify-center border border-emerald-100 active:bg-emerald-100"
+                                accessibilityRole="button"
+                                accessibilityLabel={`Jual mobil ${item.merek || ''} ${item.model || ''}`}
+                                className="w-11 h-11 bg-emerald-50 rounded-lg items-center justify-center border border-emerald-100 active:bg-emerald-100"
                                 onPress={() => handlers.onSales(item)}
                             >
-                                <CircleDollarSign size={14} color="#10B981" />
+                                <CircleDollarSign size={18} color="#059669" />
                             </Pressable>
                         )}
                         <Pressable
-                            className="w-8 h-8 bg-blue-50 rounded-lg items-center justify-center border border-blue-100 active:bg-blue-100"
+                            accessibilityRole="button"
+                            accessibilityLabel={`Biaya mobil ${item.merek || ''} ${item.model || ''}`}
+                            className="w-11 h-11 bg-blue-50 rounded-lg items-center justify-center border border-blue-100 active:bg-blue-100"
                             onPress={() => handlers.onCost(item)}
                         >
-                            <TrendingUp size={14} color="#3B82F6" />
+                            <TrendingUp size={18} color="#2563EB" />
                         </Pressable>
                         <Pressable
-                            className="w-8 h-8 bg-background rounded-lg items-center justify-center border border-transparent active:bg-border"
+                            accessibilityRole="button"
+                            accessibilityLabel={`Hapus mobil ${item.merek || ''} ${item.model || ''}`}
+                            className="h-11 px-3 flex-row gap-1.5 bg-red-50 rounded-lg items-center justify-center border border-red-100 active:bg-red-100"
                             onPress={() => handlers.onDelete(item)}
                         >
-                            <Trash2 size={14} color="#EF4444" />
+                            <Trash2 size={16} color="#DC2626" />
+                            <Typography variant="caption" weight="bold" className="text-red-700">
+                                Hapus
+                            </Typography>
                         </Pressable>
                     </View>
                 </View>
@@ -1385,6 +1401,8 @@ export default function MobilInventoryScreen() {
                 {/* FAB matching Home */}
                 <Pressable
                     onPress={handlePresentModalPress}
+                    accessibilityRole="button"
+                    accessibilityLabel="Tambah mobil"
                     style={{ bottom: 100, right: 24, elevation: 5, zIndex: 999 }}
                     className="absolute bg-primary w-16 h-16 rounded-full items-center justify-center shadow-xl border-4 border-white/20 active:scale-95 transition-transform"
                 >

@@ -179,7 +179,7 @@ export default function ReportsScreen() {
             <Pressable
                 key={report.path}
                 onPress={() => router.push(report.path as any)}
-                className="w-[48%] bg-surface p-4 rounded-[24px] mb-4 border border-transparent active:scale-[0.98]"
+                className="w-[48%] bg-surface p-4 rounded-[24px] mb-4 border border-border active:scale-[0.98]"
             >
                 <View
                     style={{ backgroundColor: `${report.color}12` }}
@@ -191,10 +191,10 @@ export default function ReportsScreen() {
                     {report.title}
                 </Typography>
                 <View className="flex-row items-center mt-2">
-                    <Typography className="text-textGray text-[9px] font-bold uppercase tracking-widest flex-1">
-                        Lihat
+                    <Typography className="text-primary text-xs font-bold flex-1">
+                        Lihat laporan
                     </Typography>
-                    <ChevronRight size={14} color={group.accent} />
+                    <ChevronRight size={18} color={themeColors.primary} />
                 </View>
             </Pressable>
         );
@@ -224,7 +224,7 @@ export default function ReportsScreen() {
                         </Typography>
                     ) : null}
                 </View>
-                <ChevronRight size={20} color={themeColors.textGray} />
+                <ChevronRight size={20} color={themeColors.primary} />
             </Pressable>
         );
     };
@@ -246,7 +246,7 @@ export default function ReportsScreen() {
                             <Icon size={24} color={report.color} strokeWidth={2.5} />
                         </View>
                         <View className="bg-primary/5 px-3 py-1 rounded-full">
-                            <Typography className="text-primary text-[9px] font-bold uppercase tracking-widest">
+                            <Typography className="text-primary text-xs font-bold">
                                 Keuangan
                             </Typography>
                         </View>
@@ -274,7 +274,7 @@ export default function ReportsScreen() {
 
             <View className="px-6 py-4 flex-row items-center justify-between border-b border-transparent bg-surface">
                 <View className="flex-row items-center">
-                    <Pressable onPress={handleGoBack} className="mr-4">
+                    <Pressable onPress={handleGoBack} accessibilityRole="button" accessibilityLabel="Kembali" className="mr-2 w-11 h-11 items-center justify-center">
                         <ChevronLeft size={24} color={themeColors.text} />
                     </Pressable>
                     <Typography variant="h2" weight="bold">Pusat Laporan</Typography>
@@ -288,16 +288,16 @@ export default function ReportsScreen() {
             >
                 <View className="flex-row gap-3 mb-4">
                     {[
-                        { label: 'Laporan', value: String(reportStats.total), icon: FileText, color: themeColors.primary, bg: 'bg-primary/5' },
+                        { label: 'Laporan', value: String(reportStats.total), icon: FileText, color: themeColors.primary, bg: 'bg-blue-50' },
                         { label: 'Operasional', value: String(reportStats.operasional), icon: Layers, color: '#2563EB', bg: 'bg-blue-50' },
                         { label: 'Keuangan', value: String(reportStats.keuangan), icon: PieChart, color: '#059669', bg: 'bg-emerald-50' },
                     ].map((stat) => {
                         const StatIcon = stat.icon;
                         return (
-                            <View key={stat.label} className={`flex-1 ${stat.bg} rounded-2xl p-3 border border-transparent`}>
+                            <View key={stat.label} className={`flex-1 ${stat.bg} rounded-2xl p-3 border border-border`}>
                                 <View className="flex-row items-center mb-2">
                                     <StatIcon size={14} color={stat.color} />
-                                    <Typography className="text-[9px] font-bold text-textGray ml-1.5 uppercase tracking-wide">
+                                    <Typography className="text-xs font-bold text-textGray ml-1.5">
                                         {stat.label}
                                     </Typography>
                                 </View>
@@ -321,7 +321,7 @@ export default function ReportsScreen() {
                         autoCapitalize="none"
                     />
                     {search.length > 0 && (
-                        <Pressable onPress={() => setSearch('')} className="p-1">
+                        <Pressable onPress={() => setSearch('')} accessibilityRole="button" accessibilityLabel="Hapus pencarian" className="w-11 h-11 items-center justify-center">
                             <X size={16} color={themeColors.textGray} />
                         </Pressable>
                     )}
@@ -334,7 +334,7 @@ export default function ReportsScreen() {
                             <Pressable
                                 key={filter.id}
                                 onPress={() => setCategoryFilter(filter.id)}
-                                className={`px-4 py-2 rounded-full border mr-2 ${
+                                className={`px-4 rounded-full border mr-2 min-h-[44px] justify-center ${
                                     isActive
                                         ? 'bg-primary border-primary'
                                         : 'bg-surface border-border'
@@ -377,7 +377,7 @@ export default function ReportsScreen() {
                                         {group.name}
                                     </Typography>
                                 </View>
-                                <Typography className="text-[10px] font-bold text-textGray uppercase tracking-widest">
+                                <Typography className="text-xs font-bold text-textGray">
                                     {group.reports.length} laporan
                                 </Typography>
                             </View>

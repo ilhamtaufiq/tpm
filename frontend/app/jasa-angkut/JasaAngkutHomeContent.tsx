@@ -1930,6 +1930,8 @@ export default function JasaAngkutScreen() {
             {/* Floating Action Button */}
             <Pressable
                 onPress={() => handlePresentModal('form')}
+                accessibilityRole="button"
+                accessibilityLabel="Tambah muatan jasa angkut"
                 style={{ bottom: 100, right: 24, elevation: 5, zIndex: 999 }}
                 className="absolute bg-primary w-16 h-16 rounded-full items-center justify-center shadow-xl border-4 border-white/20 active:scale-95 transition-transform"
             >

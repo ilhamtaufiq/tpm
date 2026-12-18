@@ -209,7 +209,9 @@ export default function FinanceTab() {
                 rightElement={
                     <Pressable
                         onPress={onRefresh}
-                        className="w-11 h-11 bg-background rounded-2xl items-center justify-center border border-transparent active:bg-background"
+                        accessibilityRole="button"
+                        accessibilityLabel="Muat ulang keuangan"
+                        className="w-11 h-11 bg-background rounded-2xl items-center justify-center border border-border active:bg-background"
                     >
                         <RefreshCw size={20} color={themeColors.text} />
                     </Pressable>
@@ -236,7 +238,7 @@ export default function FinanceTab() {
                                 <Pressable
                                     key={item.key}
                                     onPress={() => setFilterType(item.key as FinanceFilterType)}
-                                    className={`flex-1 py-2 items-center rounded-xl ${isActive ? 'bg-surface border border-transparent' : ''}`}
+                                    className={`flex-1 min-h-[44px] justify-center items-center rounded-xl ${isActive ? 'bg-surface border border-border' : ''}`}
                                 >
                                     <Typography
                                         variant="caption"
@@ -254,7 +256,7 @@ export default function FinanceTab() {
                         <View className="flex-row justify-between items-center px-1">
                             <Pressable
                                 onPress={handlePrev}
-                                className="w-9 h-9 bg-background rounded-full items-center justify-center border border-transparent active:bg-background"
+                                className="w-11 h-11 bg-background rounded-full items-center justify-center border border-border active:bg-background"
                             >
                                 <ChevronLeft size={18} color={themeColors.text} />
                             </Pressable>
@@ -268,7 +270,7 @@ export default function FinanceTab() {
 
                             <Pressable
                                 onPress={handleNext}
-                                className="w-9 h-9 bg-background rounded-full items-center justify-center border border-transparent active:bg-background"
+                                className="w-11 h-11 bg-background rounded-full items-center justify-center border border-border active:bg-background"
                             >
                                 <ChevronRight size={18} color={themeColors.text} />
                             </Pressable>
@@ -284,7 +286,7 @@ export default function FinanceTab() {
 
                 {/* Circular Glass Quick Actions */}
                 <View className="mb-10">
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-2 px-2">
+                    <View className="flex-row flex-wrap">
                         {[
                             { label: 'Mutasi', icon: ArrowRightLeft, color: '#3B82F6', path: '/finance/mutasi' },
                             { label: 'Keluar', icon: ArrowUpCircle, color: '#EF4444', path: '/finance/expenses' },
@@ -299,24 +301,26 @@ export default function FinanceTab() {
                         ].map((action, idx) => (
                             <Pressable
                                 key={idx}
-                                className="mr-6 items-center"
+                                accessibilityRole="button"
+                                accessibilityLabel={action.label}
+                                className="w-1/4 items-center mb-5 px-1"
                                 onPress={() => router.push(action.path as any)}
                             >
                                 <View style={{ backgroundColor: `${action.color}10` }} className="w-16 h-16 rounded-[24px] items-center justify-center mb-3 border border-white shadow-sm">
                                     <action.icon size={26} color={action.color} />
                                 </View>
-                                <Typography className="text-textMain text-[10px] font-bold uppercase tracking-wider">{action.label}</Typography>
+                                <Typography className="text-textMain text-xs font-bold text-center">{action.label}</Typography>
                             </Pressable>
                         ))}
-                    </ScrollView>
+                    </View>
                 </View>
 
                 {/* Main Profit Card (Standard Bento Style) */}
                 <View className="bg-surface p-6 rounded-[32px] border border-transparent shadow-sm mb-6">
                     <View className="flex-row justify-between items-center mb-1">
-                        <Typography className="text-textGray text-[10px] uppercase font-bold tracking-[2px]">Estimasi Laba Bersih Operasional</Typography>
+                        <Typography className="text-textGray text-xs font-bold">Estimasi Laba Bersih Operasional</Typography>
                         <View className="bg-primary/10 px-2 py-0.5 rounded-full">
-                            <Typography className="text-primary text-[9px] font-bold">Laba Rugi</Typography>
+                            <Typography className="text-primary text-xs font-bold">Laba Rugi</Typography>
                         </View>
                     </View>
                     <Typography variant="h1" weight="bold" className="text-textMain text-3xl mb-6 tracking-tighter" numberOfLines={1} adjustsFontSizeToFit>
@@ -325,7 +329,7 @@ export default function FinanceTab() {
 
                     <View className="flex-row justify-between pt-5 border-t border-transparent">
                         <View className="flex-1">
-                            <Typography className="text-textGray text-[9px] uppercase font-bold mb-1">Pendapatan Omset</Typography>
+                            <Typography className="text-textGray text-xs font-bold mb-1">Pendapatan Omset</Typography>
                             <View className="flex-row items-center">
                                 <View className="w-6 h-6 bg-emerald-50 rounded-lg items-center justify-center mr-2">
                                     <TrendingUp size={12} color="#10B981" />
@@ -334,7 +338,7 @@ export default function FinanceTab() {
                             </View>
                         </View>
                         <View className="flex-1 ml-4 pl-4 border-l border-transparent">
-                            <Typography className="text-textGray text-[9px] uppercase font-bold mb-1">Pengeluaran (HPP, Ops & SDM)</Typography>
+                            <Typography className="text-textGray text-xs font-bold mb-1">Pengeluaran (HPP, Ops & SDM)</Typography>
                             <View className="flex-row items-center">
                                 <View className="w-6 h-6 bg-rose-50 rounded-lg items-center justify-center mr-2">
                                     <TrendingDown size={12} color="#EF4444" />
