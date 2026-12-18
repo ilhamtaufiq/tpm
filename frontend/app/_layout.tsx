@@ -45,6 +45,11 @@ import { ConnectivityBanner } from '../components/ConnectivityBanner';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AlertProvider } from '../context/AlertContext';
 import { CustomTabBar } from '../components/ui/CustomTabBar';
+import { DesktopSidebar } from '../components/ui/DesktopSidebar';
+import { LAYOUT } from '../constants/layout';
+import RotateCw from 'lucide-react-native/dist/esm/icons/rotate-cw.js';
+import Monitor from 'lucide-react-native/dist/esm/icons/monitor.js';
+import Smartphone from 'lucide-react-native/dist/esm/icons/smartphone.js';
 import { useRealtimeSync } from '../services/realtime';
 import { usePushNotifications } from '../services/pushNotifications';
 import { ReceiptHtmlCaptureHost } from '../components/print/ReceiptHtmlCaptureHost';
@@ -442,7 +447,10 @@ function RootLayoutContent() {
             </View>
         );
     }
-    const appContent = (
+    const inAppShell = isAuthenticated && segments[0] !== '(auth)' && segments[0] !== 'landing' && segments[0] !== 'index' && segments[0] !== '(security)' && segments[0] !== 'receipt' && segments[0] !== 's';
+    const isDesktopWeb = Platform.OS === 'web' && !webMobilePreview && windowWidth >= LAYOUT.desktopBreakpoint;
+    const showSidebar = isDesktopWeb && inAppShell && (user?.role === 'ADMIN' || user?.role === 'MANAGER' || user?.role === 'BENGKEL');
+    const renderAppContent = (tabBarMode: 'bar' | 'quick-only') => (
         <>
             <BackgroundServices />
             {Platform.OS === 'android' ? <ReceiptHtmlCaptureHost /> : null}
@@ -470,8 +478,8 @@ function RootLayoutContent() {
                         <Stack.Screen name="+not-found" options={NOT_FOUND_OPTIONS} />
                     </Stack>
                                     {/* Global Custom Bottom Navigation */}
-                    {isAuthenticated && (user?.role === 'ADMIN' || user?.role === 'BENGKEL') && segments[0] !== '(auth)' && segments[0] !== 'landing' && segments[0] !== 'index' && segments[0] !== '(security)' && segments[0] !== 'receipt' && segments[0] !== 's' && (
-                        <CustomTabBar />
+                    {inAppShell && (user?.role === 'ADMIN' || user?.role === 'BENGKEL') && (
+                        <CustomTabBar mode={tabBarMode} />
                     )}
                 </BottomSheetModalProvider>
             </ErrorBoundary>
@@ -482,10 +490,12 @@ function RootLayoutContent() {
     const previewWidth = previewIsLandscape ? 844 : 430;
     const previewHeight = previewIsLandscape ? 390 : 844;
     const webControlButtonStyle = {
-        width: 44,
-        height: 44,
+        minHeight: 44,
         borderRadius: 22,
-        backgroundColor: 'rgba(255,255,255,0.92)',
+        paddingHorizontal: 14,
+        flexDirection: 'row' as const,
+        gap: 8,
+        backgroundColor: 'rgba(255,255,255,0.95)',
         alignItems: 'center' as const,
         justifyContent: 'center' as const,
         shadowColor: '#000',
@@ -494,6 +504,7 @@ function RootLayoutContent() {
         shadowRadius: 8,
         elevation: 4,
     };
+    const webControlLabelStyle = { fontSize: 13, fontWeight: '600' as const, color: themeColors.text };
     return (
         <SafeAreaProvider>
             <GestureHandlerRootView style={[{ flex: 1 }, theme]}>
@@ -516,7 +527,7 @@ function RootLayoutContent() {
                                 elevation: 8,
                             }}
                         >
-                            {appContent}
+                            {renderAppContent('bar')}
                         </View>
                         <View
                             style={{
@@ -530,21 +541,54 @@ function RootLayoutContent() {
                         >
                             <Pressable
                                 onPress={() => setWebPreviewOrientation(previewIsLandscape ? 'portrait' : 'landscape')}
+                                accessibilityRole="button"
+                                accessibilityLabel={previewIsLandscape ? 'Pratinjau portrait' : 'Pratinjau landscape'}
                                 style={webControlButtonStyle}
                             >
-                                <Text style={{ fontSize: 20, lineHeight: 24 }}>🔄</Text>
+                                <RotateCw size={16} color={themeColors.text} />
+                                <Text style={webControlLabelStyle}>{previewIsLandscape ? 'Portrait' : 'Landscape'}</Text>
                             </Pressable>
                             <Pressable
                                 onPress={() => setWebMobilePreview(false)}
+                                accessibilityRole="button"
+                                accessibilityLabel="Tampilan desktop"
                                 style={webControlButtonStyle}
                             >
-                                <Text style={{ fontSize: 20, lineHeight: 24 }}>🖥️</Text>
+                                <Monitor size={16} color={themeColors.text} />
+                                <Text style={webControlLabelStyle}>Desktop</Text>
                             </Pressable>
                         </View>
                     </View>
+                ) : isDesktopWeb && inAppShell ? (
+                    // Shell desktop: sidebar (bila peran punya navigasi utama) +
+                    // konten terpusat selebar maksimum, tidak lagi meregang penuh.
+                    // Peran unit tanpa sidebar tetap mendapat konten terpusat.
+                    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: themeColors.background }}>
+                        {showSidebar && (
+                            <DesktopSidebar onPreviewMobile={() => setWebMobilePreview(true)} />
+                        )}
+                        <View style={{ flex: 1, alignItems: 'center' }}>
+                            <View style={{ flex: 1, width: '100%', maxWidth: LAYOUT.contentMaxWidth, position: 'relative' }}>
+                                {renderAppContent(showSidebar ? 'quick-only' : 'bar')}
+                            </View>
+                        </View>
+                        {!showSidebar && (
+                            <View style={{ position: 'absolute', top: 24, right: 24, zIndex: 99999 }}>
+                                <Pressable
+                                    onPress={() => setWebMobilePreview(true)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Pratinjau mobile"
+                                    style={webControlButtonStyle}
+                                >
+                                    <Smartphone size={16} color={themeColors.text} />
+                                    <Text style={webControlLabelStyle}>Pratinjau mobile</Text>
+                                </Pressable>
+                            </View>
+                        )}
+                    </View>
                 ) : (
                     <>
-                        {appContent}
+                        {renderAppContent('bar')}
                         {Platform.OS === 'web' && windowWidth > 640 && (
                             <View
                                 style={{
@@ -557,16 +601,13 @@ function RootLayoutContent() {
                                 }}
                             >
                                 <Pressable
-                                    onPress={() => setWebPreviewOrientation(webPreviewOrientation === 'landscape' ? 'portrait' : 'landscape')}
-                                    style={webControlButtonStyle}
-                                >
-                                    <Text style={{ fontSize: 20, lineHeight: 24 }}>🔄</Text>
-                                </Pressable>
-                                <Pressable
                                     onPress={() => setWebMobilePreview(true)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Pratinjau mobile"
                                     style={webControlButtonStyle}
                                 >
-                                    <Text style={{ fontSize: 20, lineHeight: 24 }}>📱</Text>
+                                    <Smartphone size={16} color={themeColors.text} />
+                                    <Text style={webControlLabelStyle}>Pratinjau mobile</Text>
                                 </Pressable>
                             </View>
                         )}
