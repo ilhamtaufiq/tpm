@@ -258,7 +258,7 @@ export default function CustomerScreen() {
 
         setDialogConfig({
             visible: true,
-            title: 'Hapus Customer',
+            title: 'Hapus Pelanggan',
             message: `Yakin ingin menghapus ${selectedCustomer.nama}?`,
             variant: 'error',
             type: 'confirm',
@@ -441,7 +441,7 @@ export default function CustomerScreen() {
             <View className="p-6">
                 <View className="flex-row justify-between items-center mb-6">
                     <Typography variant="h2" weight="bold">
-                        {selectedCustomer ? 'Edit Customer' : 'Tambah Customer'}
+                        {selectedCustomer ? 'Edit Customer' : 'Tambah Pelanggan'}
                     </Typography>
                     <Pressable onPress={handleCloseSheet} className="w-10 h-10 bg-background rounded-full items-center justify-center">
                         <X size={20} color={themeColors.textGray} />
@@ -613,7 +613,7 @@ export default function CustomerScreen() {
 
             {/* Premium Header (Design System) */}
             <Header
-                title="Customer"
+                title="Pelanggan"
                 showBackButton={true}
                 onBackButtonPress={handleGoBack}
                 showProfile={true}
@@ -683,7 +683,7 @@ export default function CustomerScreen() {
                     isLoading ? null : (
                         <View className="mt-10">
                             <EmptyState
-                                title="Tidak Ada Customer"
+                                title="Tidak Ada Pelanggan"
                                 description={searchQuery ? `Tidak ditemukan customer dengan keyword "${searchQuery}"` : "Belum ada daftar customer."}
                                 icon={User}
                             />

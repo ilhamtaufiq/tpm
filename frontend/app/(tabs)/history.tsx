@@ -37,6 +37,7 @@ import { ActivityItem, KasBankTransaction } from '../../services/keuangan';
 import { formatCurrency } from '../../utils/format';
 import { TransactionDetailModal } from '../../components/TransactionDetailModal';
 import { getCustomTabBarBottomPadding } from '../../components/ui/CustomTabBar';
+import { labelKode, labelKodeDalamTeks } from '../../utils/labels';
 
 const getSourceConfig = (source: string, title: string | undefined, themeColors: ThemeColors) => {
     const s = source?.toLowerCase() || '';
@@ -97,7 +98,7 @@ const getStatusBadge = (status: string): { variant: 'success' | 'warning' | 'inf
     if (s.includes('PROSES') || s === 'ANTRE') return { variant: 'info', label: 'PROSES' };
     if (s.includes('BELUM') || s === 'PENDING') return { variant: 'warning', label: 'PENDING' };
     if (s === 'BATAL') return { variant: 'error', label: 'BATAL' };
-    return { variant: 'neutral', label: s.replace('BANK_', '') };
+    return { variant: 'neutral', label: labelKode(s) };
 };
 
 const FILTER_SOURCES = [
@@ -147,7 +148,7 @@ const HistoryRow = React.memo(function HistoryRow({ item, onSelect }: { item: Ac
                     </View>
 
                     <Typography variant="caption" className="text-textGray italic leading-4 mb-1" numberOfLines={1}>
-                        {item.subtitle && item.subtitle.trim() !== '-' ? item.subtitle : (item.ref_number || '')}
+                        {item.subtitle && item.subtitle.trim() !== '-' ? labelKodeDalamTeks(item.subtitle) : (item.ref_number || '')}
                     </Typography>
 
                     <View className="flex-row items-center">
@@ -155,10 +156,9 @@ const HistoryRow = React.memo(function HistoryRow({ item, onSelect }: { item: Ac
                             label={badge.label}
                             variant={badge.variant as any}
                             className="px-1.5 py-0.5 h-auto"
-                            textClassName="text-[8px]"
                         />
                         <View className="w-1 h-1 rounded-full bg-border mx-1.5" />
-                        <Typography className="text-[10px] text-textGray font-medium">
+                        <Typography className="text-xs text-textGray font-medium">
                             {format(new Date(item.timestamp), 'dd MMM, HH:mm', { locale: localeID })}
                         </Typography>
                     </View>
@@ -176,11 +176,11 @@ const HistoryRow = React.memo(function HistoryRow({ item, onSelect }: { item: Ac
 
                     <View className="flex-row items-center">
                         <View className={`px-1.5 py-0.5 rounded-md mr-1.5 ${item.type === 'financial' ? (item.is_incoming ? "bg-emerald-50" : "bg-rose-50") : "bg-blue-50"}`}>
-                            <Typography weight="bold" className={item.type === 'financial' ? (item.is_incoming ? "text-emerald-600 text-[8px]" : "text-rose-600 text-[8px]") : "text-blue-600 text-[8px]"}>
-                                {item.source === 'ABSENSI' ? 'ABSEN' : item.type === 'financial' ? (item.is_incoming ? 'IN' : 'OUT') : 'TRX'}
+                            <Typography weight="bold" className={item.type === 'financial' ? (item.is_incoming ? "text-emerald-700 text-xs" : "text-rose-700 text-xs") : "text-blue-700 text-xs"}>
+                                {item.source === 'ABSENSI' ? 'Absen' : item.type === 'financial' ? (item.is_incoming ? 'Masuk' : 'Keluar') : 'Transaksi'}
                             </Typography>
                         </View>
-                        <Typography className="text-[8px] text-textGray uppercase font-black tracking-tighter">
+                        <Typography className="text-xs text-textGray font-bold">
                             {config.label}
                         </Typography>
 
@@ -436,7 +436,8 @@ export default function HistoryTab() {
             </View>
 
             {/* Date Filter Bar */}
-            <View className="mt-3">
+            <Typography variant="caption" weight="bold" className="text-textGray px-6 mt-4 mb-2">Periode</Typography>
+            <View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 24, gap: 8 }}>
                     {[
                         { id: 'all', label: 'Semua' },
@@ -450,7 +451,7 @@ export default function HistoryTab() {
                                 setDateMode(m.id as any);
                                 if (m.id !== 'all' && !date) setDate(new Date());
                             }}
-                            className={`px-4 py-2 rounded-xl border ${dateMode === m.id ? 'bg-primary border-primary shadow-sm' : 'bg-surface border-transparent active:bg-background'}`}
+                            className={`px-4 min-h-[44px] justify-center rounded-xl border ${dateMode === m.id ? 'bg-primary border-primary shadow-sm' : 'bg-surface border-border active:bg-background'}`}
                         >
                             <Typography className={`text-xs font-bold ${dateMode === m.id ? 'text-white' : 'text-textGray'}`}>
                                 {m.label}
@@ -492,13 +493,14 @@ export default function HistoryTab() {
             </View>
 
             {/* Type & Source Filters */}
-            <View className="mt-4">
+            <Typography variant="caption" weight="bold" className="text-textGray px-6 mt-4 mb-2">Arus transaksi</Typography>
+            <View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 24, gap: 8 }}>
                     {FILTER_TYPES.map((t) => (
                         <Pressable
                             key={t.value}
                             onPress={() => setSelectedType(t.value)}
-                            className={`px-4 py-2 rounded-xl border ${selectedType === t.value ? 'bg-primary border-primary shadow-sm' : 'bg-surface border-transparent active:bg-background'}`}
+                            className={`px-4 min-h-[44px] justify-center rounded-xl border ${selectedType === t.value ? 'bg-primary border-primary shadow-sm' : 'bg-surface border-border active:bg-background'}`}
                         >
                             <Typography className={`text-xs font-bold ${selectedType === t.value ? 'text-white' : 'text-textGray'}`}>
                                 {t.label}
@@ -509,13 +511,15 @@ export default function HistoryTab() {
             </View>
 
             {!walletFilter && (
-                <View className="mt-3">
+                <>
+                <Typography variant="caption" weight="bold" className="text-textGray px-6 mt-4 mb-2">Sumber</Typography>
+                <View>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 24, gap: 8 }}>
                         {FILTER_SOURCES.map((s) => (
                             <Pressable
                                 key={s.value}
                                 onPress={() => setSelectedSource(s.value)}
-                                className={`px-4 py-2 rounded-xl border ${selectedSource === s.value ? 'bg-primary border-primary shadow-sm' : 'bg-surface border-transparent active:bg-background'}`}
+                                className={`px-4 min-h-[44px] justify-center rounded-xl border ${selectedSource === s.value ? 'bg-primary border-primary shadow-sm' : 'bg-surface border-border active:bg-background'}`}
                             >
                                 <Typography className={`text-xs font-bold ${selectedSource === s.value ? 'text-white' : 'text-textGray'}`}>
                                     {s.label}
@@ -524,6 +528,7 @@ export default function HistoryTab() {
                         ))}
                     </ScrollView>
                 </View>
+                </>
             )}
 
             <FlatList

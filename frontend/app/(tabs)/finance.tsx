@@ -202,7 +202,7 @@ export default function FinanceTab() {
                 />
             )}
             <Header
-                title="Finance Hub"
+                title="Keuangan"
                 subtitle="Ringkasan Keuangan Seluruh Unit"
                 showBackButton
                 onBackButtonPress={handleGoBack}
@@ -290,14 +290,14 @@ export default function FinanceTab() {
                         {[
                             { label: 'Mutasi', icon: ArrowRightLeft, color: '#3B82F6', path: '/finance/mutasi' },
                             { label: 'Keluar', icon: ArrowUpCircle, color: '#EF4444', path: '/finance/expenses' },
-                            { label: 'Cash User', icon: Users, color: '#06b6d4', path: '/finance/user-cash' },
+                            { label: 'Kas Pengguna', icon: Users, color: '#06b6d4', path: '/finance/user-cash' },
 
 
                             { label: 'Piutang', icon: CircleDollarSign, color: '#F59E0B', path: '/finance/piutang' },
                             { label: 'Hutang', icon: ArrowDownCircle, color: '#E11D48', path: '/finance/hutang' },
                             { label: 'Investor', icon: TrendingUp, color: '#8B5CF6', path: '/finance/pencairan-investor' },
                             { label: 'Hutang Investor', icon: Landmark, color: '#7C3AED', path: '/finance/hutang-investor' },
-                            { label: 'Report', icon: BarChart3, color: '#10B981', path: '/laporan' },
+                            { label: 'Laporan', icon: BarChart3, color: '#10B981', path: '/laporan' },
                         ].map((action, idx) => (
                             <Pressable
                                 key={idx}

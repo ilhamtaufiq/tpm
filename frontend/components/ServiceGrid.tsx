@@ -40,13 +40,15 @@ const ServiceCard = React.memo(function ServiceCard({
     return (
         <View style={{ width: `${100 / columns}%` as any }} className="items-center mb-5 px-1">
             <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={menu.label}
                 onPressIn={() => onWarm(menu.path)}
                 onPress={() => onOpen(menu.path)}
                 android_ripple={{ color: `${menu.color}22`, borderless: false }}
                 className="items-center w-full active:opacity-70"
             >
                 <View
-                    className="w-14 h-14 items-center justify-center mb-1.5 border border-transparent shadow-sm bg-surface rounded-[20px]"
+                    className="w-16 h-16 items-center justify-center mb-2 border border-border shadow-sm bg-surface rounded-[20px]"
                 >
                     <View
                         style={{ backgroundColor: `${menu.color}15` }}
@@ -58,7 +60,7 @@ const ServiceCard = React.memo(function ServiceCard({
                 <Typography
                     variant="caption"
                     weight="bold"
-                    className="text-textGray text-[9px] uppercase tracking-tighter text-center"
+                    className="text-text text-xs text-center"
                     numberOfLines={2}
                 >
                     {menu.label}
@@ -71,7 +73,9 @@ const ServiceCard = React.memo(function ServiceCard({
 function ServiceGridInner() {
     const themeColors = useUIStore((s) => s.themeColors);
     const user = useAuthStore(state => state.user);
-    const { columns } = useResponsive();
+    const { isDesktop } = useResponsive();
+    // 9 modul: 4 kolom di mobile (4+4+1), 5 di desktop (5+4). Tidak 8 sebaris.
+    const columns = isDesktop ? 5 : 4;
     const queryClient = useQueryClient();
 
     const MENUS: MenuItem[] = useMemo(

@@ -39,7 +39,7 @@ export interface AppRoute {
 
 export const APP_ROUTES: AppRoute[] = [
     // --- Utama ---
-    { id: 'home', label: 'Home', description: 'Halaman utama aplikasi', path: '/home', icon: Home, category: 'Utama', keywords: ['beranda', 'dashboard', 'depan'] },
+    { id: 'home', label: 'Beranda', description: 'Halaman utama aplikasi', path: '/home', icon: Home, category: 'Utama', keywords: ['beranda', 'dashboard', 'depan'] },
 
     // --- Bengkel ---
     { id: 'bengkel', label: 'Transaksi Bengkel', description: 'Input servis dan servis motor', path: '/bengkel', icon: Wrench, category: 'Bengkel', keywords: ['servis', 'mekanik', 'sparepart', 'motor'] },
@@ -60,10 +60,10 @@ export const APP_ROUTES: AppRoute[] = [
     { id: 'mobil', label: 'Jual Beli Mobil', description: 'Daftar stok mobil dan penjualan', path: '/mobil', icon: CarFront, category: 'Mobil', keywords: ['mobil', 'jual', 'beli', 'showroom'] },
 
     // --- Master Data ---
-    { id: 'master', label: 'Menu Master Data', description: 'Pusat pengaturan data dasar', path: '/master-data', icon: Database, category: 'Master', keywords: ['data', 'pengaturan'] },
-    { id: 'master-cust', label: 'Data Customer', description: 'Kelola database pelanggan', path: '/master-data/customer', icon: Users, category: 'Master', keywords: ['pelanggan', 'pembeli'] },
+    { id: 'master', label: 'Data Master', description: 'Pusat pengaturan data dasar', path: '/master-data', icon: Database, category: 'Master', keywords: ['data', 'pengaturan'] },
+    { id: 'master-cust', label: 'Data Pelanggan', description: 'Kelola database pelanggan', path: '/master-data/customer', icon: Users, category: 'Master', keywords: ['pelanggan', 'pembeli'] },
     { id: 'master-spare', label: 'Data Sparepart', description: 'Master data barang & harga', path: '/master-data/sparepart', icon: Package, category: 'Master', keywords: ['barang', 'onderdil'] },
-    { id: 'master-supp', label: 'Data Supplier', description: 'Daftar pemasok barang', path: '/master-data/supplier', icon: Truck, category: 'Master', keywords: ['pemasok', 'kulakan'] },
+    { id: 'master-supp', label: 'Data Pemasok', description: 'Daftar pemasok barang', path: '/master-data/supplier', icon: Truck, category: 'Master', keywords: ['pemasok', 'kulakan'] },
     { id: 'master-serv', label: 'Jasa Servis', description: 'Master tarif jasa bengkel', path: '/master-data/jasa-servis', icon: FileText, category: 'Master', keywords: ['ongkos', 'biaya'] },
     { id: 'master-asset', label: 'Data Asset', description: 'Kelola asset operasional', path: '/master-data/asset', icon: Archive, category: 'Master', keywords: ['aset', 'asset', 'inventaris'] },
 
@@ -87,18 +87,18 @@ export const APP_ROUTES: AppRoute[] = [
     { id: 'lap-neraca', label: 'Neraca', description: 'Laporan posisi keuangan', path: '/laporan/neraca', icon: Scale, category: 'Laporan', keywords: ['neraca', 'aset', 'hutang'] },
 
     // --- Finance ---
-    { id: 'finance', label: 'Menu Finance', description: 'Dashboard dan menu keuangan', path: '/finance', icon: Wallet, category: 'Finance', keywords: ['finance', 'keuangan'] },
-    { id: 'fin-mutasi', label: 'Mutasi Kas', description: 'Arus keluar masuk uang', path: '/finance/mutasi', icon: ArrowRightLeft, category: 'Finance', keywords: ['bank', 'tunai', 'kas', 'transfer', 'setor', 'tarik', 'dompet'] },
-    { id: 'fin-akun', label: 'Akun Kas', description: 'Daftar akun dan saldo kas', path: '/finance/akun', icon: Landmark, category: 'Finance', keywords: ['akun', 'kas', 'saldo'] },
-    { id: 'fin-expenses', label: 'Pengeluaran', description: 'Catat pengeluaran operasional', path: '/finance/expenses', icon: Receipt, category: 'Finance', keywords: ['expense', 'keluar', 'biaya'] },
-    { id: 'fin-user-cash', label: 'Catatan Cash User', description: 'Kelola saldo cash yang dipegang user', path: '/finance/user-cash', icon: User, category: 'Finance', keywords: ['cash', 'user', 'saldo', 'dompet'] },
-    { id: 'fin-piutang', label: 'Piutang Usaha', description: 'Tagihan yang belum dibayar pelanggan', path: '/finance/piutang', icon: CircleDollarSign, category: 'Finance', keywords: ['tagihan', 'hutang', 'bon', 'cicilan', 'bayar'] },
-    { id: 'fin-hutang', label: 'Hutang Usaha', description: 'Tagihan yang harus dibayar', path: '/finance/hutang', icon: ArrowDownCircle, category: 'Finance', keywords: ['hutang', 'tagihan', 'bayar'] },
-    { id: 'fin-investor', label: 'Pencairan Investor', description: 'Kelola pencairan dana investor', path: '/finance/pencairan-investor', icon: Banknote, category: 'Finance', keywords: ['investor', 'pencairan', 'modal'] },
-    { id: 'fin-laporan', label: 'Laporan Finance', description: 'Ringkasan laporan keuangan', path: '/finance/laporan', icon: BarChart3, category: 'Finance', keywords: ['laporan', 'finance', 'kas'] },
+    { id: 'finance', label: 'Keuangan', description: 'Dashboard dan menu keuangan', path: '/finance', icon: Wallet, category: 'Keuangan', keywords: ['finance', 'keuangan'] },
+    { id: 'fin-mutasi', label: 'Mutasi Kas', description: 'Arus keluar masuk uang', path: '/finance/mutasi', icon: ArrowRightLeft, category: 'Keuangan', keywords: ['bank', 'tunai', 'kas', 'transfer', 'setor', 'tarik', 'dompet'] },
+    { id: 'fin-akun', label: 'Akun Kas', description: 'Daftar akun dan saldo kas', path: '/finance/akun', icon: Landmark, category: 'Keuangan', keywords: ['akun', 'kas', 'saldo'] },
+    { id: 'fin-expenses', label: 'Pengeluaran', description: 'Catat pengeluaran operasional', path: '/finance/expenses', icon: Receipt, category: 'Keuangan', keywords: ['expense', 'keluar', 'biaya'] },
+    { id: 'fin-user-cash', label: 'Catatan Kas Pengguna', description: 'Kelola saldo cash yang dipegang user', path: '/finance/user-cash', icon: User, category: 'Keuangan', keywords: ['cash', 'user', 'saldo', 'dompet'] },
+    { id: 'fin-piutang', label: 'Piutang Usaha', description: 'Tagihan yang belum dibayar pelanggan', path: '/finance/piutang', icon: CircleDollarSign, category: 'Keuangan', keywords: ['tagihan', 'hutang', 'bon', 'cicilan', 'bayar'] },
+    { id: 'fin-hutang', label: 'Hutang Usaha', description: 'Tagihan yang harus dibayar', path: '/finance/hutang', icon: ArrowDownCircle, category: 'Keuangan', keywords: ['hutang', 'tagihan', 'bayar'] },
+    { id: 'fin-investor', label: 'Pencairan Investor', description: 'Kelola pencairan dana investor', path: '/finance/pencairan-investor', icon: Banknote, category: 'Keuangan', keywords: ['investor', 'pencairan', 'modal'] },
+    { id: 'fin-laporan', label: 'Laporan Keuangan', description: 'Ringkasan laporan keuangan', path: '/finance/laporan', icon: BarChart3, category: 'Keuangan', keywords: ['laporan', 'finance', 'kas'] },
 
     // --- Settings ---
-    { id: 'history', label: 'History', description: 'Riwayat aktivitas transaksi', path: '/history', icon: History, category: 'Sistem', keywords: ['history', 'riwayat'] },
+    { id: 'history', label: 'Riwayat', description: 'Riwayat aktivitas transaksi', path: '/history', icon: History, category: 'Sistem', keywords: ['history', 'riwayat'] },
     { id: 'settings-profile', label: 'Ubah Profil', description: 'Atur nama dan informasi akun', path: '/settings/profile', icon: User, category: 'Sistem', keywords: ['akun', 'bio', 'admin', 'profil'] },
     { id: 'settings-password', label: 'Ubah Kata Sandi', description: 'Perbarui keamanan akun Anda', path: '/settings/password', icon: ShieldCheck, category: 'Sistem', keywords: ['password', 'sandi', 'keamanan', 'privacy'] },
     { id: 'settings-print', label: 'Pengaturan Printer', description: 'Setup cetak struk bluetooth', path: '/settings/print', icon: Printer, category: 'Sistem', keywords: ['cetak', 'kertas', 'struk', 'nota', 'bluetooth'] },
