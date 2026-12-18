@@ -53,7 +53,8 @@ export default function LoginScreen() {
     const appName = useUIStore((s) => s.appName);
     const themeColors = useUIStore((s) => s.themeColors);
     // Commit dibaca app.config.js saat bundling — ikut ter-embed di tiap OTA update.
-    const buildCommit = Constants.expoConfig?.extra?.commit || 'dev';
+    const buildCommit = Constants.expoConfig?.extra?.commit;
+    const showCommit = buildCommit && buildCommit !== 'dev' && buildCommit !== 'unknown';
 
     useEffect(() => {
         if (isAuthenticated) {
@@ -127,10 +128,12 @@ export default function LoginScreen() {
                 className="flex-1"
             >
                 <ScrollView
-                    contentContainerStyle={{ flexGrow: 1 }}
+                    contentContainerStyle={{ flexGrow: 1, alignItems: 'center' }}
                     bounces={false}
                     showsVerticalScrollIndicator={false}
                 >
+                    {/* Lebar dibatasi dan terpusat agar form tidak meregang di desktop */}
+                    <View className="w-full flex-1" style={{ maxWidth: 520 }}>
                     {/* Premium Header - Bento Style Rounding */}
                     <View className="bg-primary pt-24 pb-32 px-8 rounded-b-[48px] shadow-2xl items-center justify-center relative overflow-hidden">
                         {/* Decorative Background Elements */}
@@ -181,7 +184,12 @@ export default function LoginScreen() {
                                 onChangeText={setPassword}
                                 startIcon={<Lock size={18} color={themeColors.primary} opacity={0.6} />}
                                 endIcon={
-                                    <Pressable onPress={() => setShowPassword(!showPassword)}>
+                                    <Pressable
+                                        onPress={() => setShowPassword(!showPassword)}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                                        className="w-11 h-11 items-center justify-center -mr-2"
+                                    >
                                         {showPassword ? (
                                             <EyeOff size={18} color={themeColors.primary} opacity={0.6} />
                                         ) : (
@@ -192,9 +200,11 @@ export default function LoginScreen() {
                                 containerClassName="mb-1"
                             />
 
-                            <Pressable 
+                            <Pressable
                                 onPress={() => router.push('/(auth)/forgot-password')}
-                                className="items-end mb-4 pr-1"
+                                accessibilityRole="button"
+                                accessibilityLabel="Lupa password"
+                                className="items-end justify-center mb-2 pr-1 min-h-[44px]"
                             >
                                 <Typography variant="caption" weight="medium" className="text-primary/70">
                                     Lupa Password?
@@ -218,9 +228,10 @@ export default function LoginScreen() {
                             <Typography variant="caption" className="text-textGray">BELUM PUNYA AKUN? </Typography>
                             <Typography variant="caption" weight="bold" className="text-primary">HUBUNGI ADMIN</Typography>
                         </View>
-                        <Typography variant="caption" className="text-textGray mt-2 text-[10px] tracking-normal">
-                            v{Constants.expoConfig?.version || '1.0.0'} · {buildCommit} © 2025 TPM GROUP
+                        <Typography variant="caption" className="text-textGray mt-2">
+                            v{Constants.expoConfig?.version || '1.0.0'}{showCommit ? ` · ${buildCommit}` : ''} © 2025 TPM GROUP
                         </Typography>
+                    </View>
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>

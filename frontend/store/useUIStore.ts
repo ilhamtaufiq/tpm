@@ -137,7 +137,7 @@ export const useUIStore = create<UIState>()(
             setOrientationLock: (mode) => set({ orientationLock: mode }),
             webPreviewOrientation: 'portrait',
             setWebPreviewOrientation: (orientation) => set({ webPreviewOrientation: orientation }),
-            webMobilePreview: true,
+            webMobilePreview: false,
             setWebMobilePreview: (enabled) => set({ webMobilePreview: enabled }),
         }),
         {

@@ -37,7 +37,7 @@ export const getCustomTabBarBottomPadding = (bottomInset: number, extraSpacing =
     return getCustomTabBarHeight(bottomInset) + extraSpacing;
 };
 
-function CustomTabBarInner() {
+function CustomTabBarInner({ mode = 'bar' }: { mode?: 'bar' | 'quick-only' }) {
     const insets = useSafeAreaInsets();
     const storeActiveSlots = useNavigationStore((s) => s.activeSlots);
     const fabSlots = useNavigationStore((s) => s.fabSlots);
@@ -160,33 +160,33 @@ function CustomTabBarInner() {
     const getOptionDetails = (id: string) => {
         switch (id) {
             case 'home':
-                return { path: '/home', icon: Home, color: '#3B82F6' };
+                return { path: '/home', icon: Home, color: '#3B82F6', label: 'Beranda' };
             case 'sdm-absensi':
-                return { path: '/sdm/absensi', icon: ShieldCheck, color: '#10B981' };
+                return { path: '/sdm/absensi', icon: ShieldCheck, color: '#10B981', label: 'Absensi' };
             case 'bengkel':
-                return { path: '/bengkel', icon: Wrench, color: '#3B82F6' };
+                return { path: '/bengkel', icon: Wrench, color: '#3B82F6', label: 'Bengkel' };
             case 'mobil':
-                return { path: '/mobil', icon: CarFront, color: '#F97316' };
+                return { path: '/mobil', icon: CarFront, color: '#F97316', label: 'Mobil' };
             case 'angkut':
-                return { path: '/jasa-angkut', icon: Truck, color: '#6366F1' };
+                return { path: '/jasa-angkut', icon: Truck, color: '#6366F1', label: 'Jasa Angkut' };
             case 'laporan':
-                return { path: '/laporan', icon: BarChart3, color: '#8B5CF6' };
+                return { path: '/laporan', icon: BarChart3, color: '#8B5CF6', label: 'Laporan' };
             case 'labarugi':
-                return { path: '/laporan/laba-rugi', icon: BarChart3, color: '#EC4899' };
+                return { path: '/laporan/laba-rugi', icon: BarChart3, color: '#EC4899', label: 'Laba Rugi' };
             case 'fin-mutasi':
-                return { path: '/finance/mutasi', icon: ArrowRightLeft, color: '#10B981' };
+                return { path: '/finance/mutasi', icon: ArrowRightLeft, color: '#10B981', label: 'Mutasi Keuangan' };
             case 'fin-akun':
-                return { path: '/finance/akun', icon: Wallet, color: '#2563EB' };
+                return { path: '/finance/akun', icon: Wallet, color: '#2563EB', label: 'Akun Kas' };
             case 'history':
-                return { path: '/history', icon: History, color: themeColors.textGray };
+                return { path: '/history', icon: History, color: themeColors.textGray, label: 'Riwayat' };
             case 'sdm-gaji':
-                return { path: '/sdm/slip-gaji', icon: Receipt, color: '#06B6D4' };
+                return { path: '/sdm/slip-gaji', icon: Receipt, color: '#06B6D4', label: 'Slip Gaji' };
             case 'profile':
-                return { path: '/profile', icon: User, color: '#374151' };
+                return { path: '/profile', icon: User, color: '#374151', label: 'Pengaturan' };
             default:
                 const route = APP_ROUTES.find((r) => r.id === id);
-                if (route) return { path: route.path, icon: route.icon, color: themeColors.primary };
-                return { path: '/home', icon: Home, color: '#3B82F6' };
+                if (route) return { path: route.path, icon: route.icon, color: themeColors.primary, label: route.label };
+                return { path: '/home', icon: Home, color: '#3B82F6', label: 'Beranda' };
         }
     };
 
@@ -224,33 +224,34 @@ function CustomTabBarInner() {
 
     const subFab1X = useMemo(() => animationProgress.interpolate({
         inputRange: [0, 1],
-        outputRange: [0, -60],
+        outputRange: [0, -76],
     }), [animationProgress]);
 
     const subFab1Y = useMemo(() => animationProgress.interpolate({
         inputRange: [0, 1],
-        outputRange: [0, -60],
+        outputRange: [0, -76],
     }), [animationProgress]);
 
     const subFab2Y = useMemo(() => animationProgress.interpolate({
         inputRange: [0, 1],
-        outputRange: [0, -85],
+        outputRange: [0, -108],
     }), [animationProgress]);
 
     const subFab3X = useMemo(() => animationProgress.interpolate({
         inputRange: [0, 1],
-        outputRange: [0, 60],
+        outputRange: [0, 76],
     }), [animationProgress]);
 
     const subFab3Y = useMemo(() => animationProgress.interpolate({
         inputRange: [0, 1],
-        outputRange: [0, -60],
+        outputRange: [0, -76],
     }), [animationProgress]);
 
     const tabBarHeight = getCustomTabBarHeight(insets.bottom);
 
     return (
         <>
+        {mode === 'bar' ? (
         <View
             className="absolute left-0 right-0 flex-row items-center justify-around px-2 rounded-t-[24px] border-t border-transparent bg-surface"
             style={{
@@ -299,6 +300,8 @@ function CustomTabBarInner() {
                         <View key={slotId} className="flex flex-col items-center justify-center flex-1 h-full -mt-12 group relative" style={{ overflow: 'visible', zIndex: 60 }}>
                             <Pressable
                                 onPress={handlePress}
+                                accessibilityRole="button"
+                                accessibilityLabel="Menu cepat"
                                 className="w-16 h-16 rounded-full flex items-center justify-center border-4 border-white active:scale-95 transition-all duration-300"
                                 style={{
                                     backgroundColor: themeColors.primary,
@@ -311,6 +314,9 @@ function CustomTabBarInner() {
                             >
                                 <Plus size={24} color="white" strokeWidth={2.5} />
                             </Pressable>
+                            <Typography variant="caption" weight="semibold" className="text-textGray mt-1" numberOfLines={1}>
+                                Menu cepat
+                            </Typography>
                         </View>
                     );
                 }
@@ -318,6 +324,9 @@ function CustomTabBarInner() {
                 return (
                     <Pressable
                         key={slotId}
+                        accessibilityRole="button"
+                        accessibilityLabel={routeInfo.label}
+                        accessibilityState={{ selected: isFocused }}
                         onPress={handlePress}
                         className="flex-1 flex flex-col items-center justify-center h-full active:opacity-70"
                     >
@@ -335,7 +344,7 @@ function CustomTabBarInner() {
                                 <Typography
                                     variant="caption"
                                     weight="semibold"
-                                    className="text-[10px] text-primary"
+                                    className="text-xs text-primary"
                                     numberOfLines={1}
                                 >
                                     {routeInfo.label}
@@ -355,7 +364,7 @@ function CustomTabBarInner() {
                                 <Typography
                                     variant="caption"
                                     weight="medium"
-                                    className="text-[10px] text-textGray"
+                                    className="text-xs text-textGray"
                                     numberOfLines={1}
                                 >
                                     {routeInfo.label}
@@ -366,6 +375,33 @@ function CustomTabBarInner() {
                 );
             })}
         </View>
+        ) : (
+            // Desktop: navigasi bawah diganti sidebar; menu cepat tetap ada sebagai
+            // tombol berlabel di kiri bawah, terpisah dari FAB tambah halaman di kanan.
+            <Pressable
+                onPress={showQuickActions}
+                accessibilityRole="button"
+                accessibilityLabel="Menu cepat"
+                className="absolute flex-row items-center gap-2 px-5 rounded-full active:scale-95"
+                style={{
+                    left: 24,
+                    bottom: 24,
+                    height: 56,
+                    zIndex: 50,
+                    backgroundColor: themeColors.primary,
+                    shadowColor: themeColors.primary,
+                    shadowOffset: { width: 0, height: 8 },
+                    shadowOpacity: 0.3,
+                    shadowRadius: 20,
+                    elevation: 10,
+                }}
+            >
+                <Plus size={22} color="white" strokeWidth={2.5} />
+                <Typography variant="body2" weight="bold" className="text-white">
+                    Menu cepat
+                </Typography>
+            </Pressable>
+        )}
 
         {/* Full-screen FAB overlay (sibling of tab bar — backdrop must cover page, not just tab bar) */}
         {quickActionsVisible && (
@@ -403,16 +439,17 @@ function CustomTabBarInner() {
                         right: 0,
                         flexDirection: 'row',
                         alignItems: 'center',
-                        justifyContent: 'center',
+                        justifyContent: mode === 'bar' ? 'center' : 'flex-start',
                         paddingHorizontal: 8,
-                        bottom: 0,
-                        height: tabBarHeight,
-                        paddingBottom: insets.bottom,
+                        paddingLeft: mode === 'bar' ? 8 : 24,
+                        bottom: mode === 'bar' ? 0 : 24,
+                        height: mode === 'bar' ? tabBarHeight : 64,
+                        paddingBottom: mode === 'bar' ? insets.bottom : 0,
                         pointerEvents: 'box-none',
                     }}
                 >
                     <View
-                        className="w-16 h-16 items-center justify-center -mt-12 relative"
+                        className={`w-16 h-16 items-center justify-center relative ${mode === 'bar' ? '-mt-12' : ''}`}
                         style={{ overflow: 'visible' }}
                     >
                         <Animated.View
@@ -431,9 +468,18 @@ function CustomTabBarInner() {
                                     warmPath(subFab1.path);
                                     router.navigate(subFab1.path as any);
                                 }}
-                                className="w-12 h-12 rounded-full bg-surface flex items-center justify-center border border-transparent shadow-lg active:scale-90"
+                                accessibilityRole="button"
+                                accessibilityLabel={`Menu cepat: ${subFab1.label}`}
+                                className="items-center active:scale-90"
                             >
-                                <subFab1.icon size={20} color={subFab1.color} strokeWidth={2.5} />
+                                <View className="w-12 h-12 rounded-full bg-surface flex items-center justify-center border border-border shadow-lg">
+                                    <subFab1.icon size={20} color={subFab1.color} strokeWidth={2.5} />
+                                </View>
+                                <View className="bg-surface rounded-full px-2 py-0.5 mt-1 shadow-sm">
+                                    <Typography variant="caption" weight="semibold" className="text-text" numberOfLines={1}>
+                                        {subFab1.label}
+                                    </Typography>
+                                </View>
                             </Pressable>
                         </Animated.View>
 
@@ -452,9 +498,18 @@ function CustomTabBarInner() {
                                     warmPath(subFab2.path);
                                     router.navigate(subFab2.path as any);
                                 }}
-                                className="w-12 h-12 rounded-full bg-surface flex items-center justify-center border border-transparent shadow-lg active:scale-90"
+                                accessibilityRole="button"
+                                accessibilityLabel={`Menu cepat: ${subFab2.label}`}
+                                className="items-center active:scale-90"
                             >
-                                <subFab2.icon size={20} color={subFab2.color} strokeWidth={2.5} />
+                                <View className="w-12 h-12 rounded-full bg-surface flex items-center justify-center border border-border shadow-lg">
+                                    <subFab2.icon size={20} color={subFab2.color} strokeWidth={2.5} />
+                                </View>
+                                <View className="bg-surface rounded-full px-2 py-0.5 mt-1 shadow-sm">
+                                    <Typography variant="caption" weight="semibold" className="text-text" numberOfLines={1}>
+                                        {subFab2.label}
+                                    </Typography>
+                                </View>
                             </Pressable>
                         </Animated.View>
 
@@ -474,14 +529,25 @@ function CustomTabBarInner() {
                                     warmPath(subFab3.path);
                                     router.navigate(subFab3.path as any);
                                 }}
-                                className="w-12 h-12 rounded-full bg-surface flex items-center justify-center border border-transparent shadow-lg active:scale-90"
+                                accessibilityRole="button"
+                                accessibilityLabel={`Menu cepat: ${subFab3.label}`}
+                                className="items-center active:scale-90"
                             >
-                                <subFab3.icon size={20} color={subFab3.color} strokeWidth={2.5} />
+                                <View className="w-12 h-12 rounded-full bg-surface flex items-center justify-center border border-border shadow-lg">
+                                    <subFab3.icon size={20} color={subFab3.color} strokeWidth={2.5} />
+                                </View>
+                                <View className="bg-surface rounded-full px-2 py-0.5 mt-1 shadow-sm">
+                                    <Typography variant="caption" weight="semibold" className="text-text" numberOfLines={1}>
+                                        {subFab3.label}
+                                    </Typography>
+                                </View>
                             </Pressable>
                         </Animated.View>
 
                         <Pressable
                             onPress={hideQuickActions}
+                            accessibilityRole="button"
+                            accessibilityLabel="Tutup menu cepat"
                             className="w-16 h-16 rounded-full flex items-center justify-center border-4 border-white active:scale-95 transition-all duration-300"
                             style={{
                                 backgroundColor: themeColors.primary,

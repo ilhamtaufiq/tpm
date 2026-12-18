@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, type ViewProps } from 'react-native';
 import { useResponsive } from '../../hooks/useResponsive';
+import { LAYOUT } from '../../constants/layout';
 
 interface ResponsiveContainerProps extends ViewProps {
     children: React.ReactNode;
@@ -16,7 +17,7 @@ export const ResponsiveContainer = ({
     ...props
 }: ResponsiveContainerProps) => {
     const { width, isDesktop, isTablet } = useResponsive();
-    const resolvedMaxWidth = maxWidth ?? (isDesktop ? 1200 : isTablet ? 900 : width);
+    const resolvedMaxWidth = maxWidth ?? (isDesktop ? LAYOUT.contentMaxWidth : isTablet ? 900 : width);
 
     return (
         <View
