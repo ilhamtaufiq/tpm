@@ -18,10 +18,10 @@ export const Input = ({ label, error, containerClassName, innerContainerClassNam
 
     return (
         <View className={cn('mb-4 w-full', containerClassName)}>
-            {label && <Text className="text-textGray text-sm mb-1 font-medium">{label}</Text>}
+            {label && <Text className="text-text text-sm mb-1.5 font-semibold">{label}</Text>}
             <View
                 className={cn(
-                    'bg-background rounded-xl px-4 py-3 border-2 border-transparent flex-row items-center',
+                    'bg-background rounded-xl px-4 border-2 border-transparent flex-row items-center min-h-[52px]',
                     isFocused && 'border-primary',
                     error && 'border-secondary',
                     innerContainerClassName
@@ -29,7 +29,8 @@ export const Input = ({ label, error, containerClassName, innerContainerClassNam
             >
                 {startIcon && <View className="mr-2">{startIcon}</View>}
                 <TextInput
-                    className={cn('text-text text-base flex-1 min-w-0', className)}
+                    accessibilityLabel={props.accessibilityLabel ?? label}
+                    className={cn('text-text text-base flex-1 min-w-0 py-3', className)}
                     onFocus={() => setIsFocused(true)}
                     onBlur={() => setIsFocused(false)}
                     placeholderTextColor={placeholder}
@@ -38,7 +39,7 @@ export const Input = ({ label, error, containerClassName, innerContainerClassNam
                 />
                 {endIcon && <View className="ml-2">{endIcon}</View>}
             </View>
-            {error && <Text className="text-secondary text-xs mt-1">{error}</Text>}
+            {error && <Text className="text-secondary text-xs mt-1.5 font-medium">{error}</Text>}
         </View>
     );
 };

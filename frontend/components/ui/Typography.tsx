@@ -24,7 +24,7 @@ export const Typography = ({
                 variant === 'h4' && 'text-lg',
                 variant === 'body1' && 'text-base',
                 variant === 'body2' && 'text-sm',
-                variant === 'caption' && 'text-xs text-textGray tracking-widest',
+                variant === 'caption' && 'text-xs text-textGray',
                 weight === 'normal' && 'font-outfit',
                 weight === 'medium' && 'font-outfit-medium',
                 weight === 'semibold' && 'font-outfit-semibold',

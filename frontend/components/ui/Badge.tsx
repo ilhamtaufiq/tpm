@@ -12,7 +12,7 @@ export const Badge = ({ label, variant = 'neutral', className, textClassName, ..
     return (
         <View
             className={cn(
-                'px-2 py-1 rounded-full items-center justify-center self-start',
+                'px-2.5 py-1 rounded-full items-center justify-center self-start',
                 variant === 'success' && 'bg-green-100',
                 variant === 'warning' && 'bg-amber-100',
                 variant === 'error' && 'bg-red-100',
@@ -25,7 +25,7 @@ export const Badge = ({ label, variant = 'neutral', className, textClassName, ..
         >
             <Text
                 className={cn(
-                    'text-[10px] font-bold uppercase',
+                    'text-xs font-bold',
                     variant === 'success' && 'text-green-700',
                     variant === 'warning' && 'text-amber-700',
                     variant === 'error' && 'text-red-700',

@@ -53,7 +53,7 @@ export const WalletSection = () => {
                                 numberOfLines={1}
                                 adjustsFontSizeToFit
                             >
-                                {hideBalance ? 'Rp. •••••••' : formatCurrency(balances?.total_saldo || 0)}
+                                {hideBalance ? 'Rp•••••••' : formatCurrency(balances?.total_saldo || 0)}
                             </Typography>
                         )}
                     </View>
