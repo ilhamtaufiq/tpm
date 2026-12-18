@@ -71,8 +71,8 @@ export default function MasterDataScreen() {
     }
 
     const statsPills = [
-        { label: 'Customer', key: 'customers', color: '#3B82F6', icon: Clock, value: stats.customers },
-        { label: 'Supplier', key: 'suppliers', color: '#F59E0B', icon: Activity, value: stats.suppliers },
+        { label: 'Pelanggan', key: 'customers', color: '#3B82F6', icon: Clock, value: stats.customers },
+        { label: 'Pemasok', key: 'suppliers', color: '#F59E0B', icon: Activity, value: stats.suppliers },
         { label: 'Sparepart', key: 'spareparts', color: '#059669', icon: CheckCircle2, value: stats.spareparts },
         { label: 'Jasa Servis', key: 'jasa', color: '#8B5CF6', icon: Tag, value: stats.jasa },
         { label: 'Aset', key: 'assets', color: '#E11D48', icon: Box, value: stats.assets },
@@ -108,7 +108,7 @@ export default function MasterDataScreen() {
                                             {value}
                                         </Typography>
                                     </View>
-                                    <Typography className="text-textGray text-[9px] font-bold uppercase tracking-widest">
+                                    <Typography className="text-textGray text-xs font-bold">
                                         {label}
                                     </Typography>
                                 </View>
@@ -119,16 +119,16 @@ export default function MasterDataScreen() {
 
                 {/* Menu Items */}
                 <View className="pt-2 pb-10">
-                    <Pressable onPress={() => router.push('/master-data/customer')}>
-                        <View className="bg-surface p-5 rounded-[32px] mb-4 border border-transparent shadow-sm flex-row items-center">
+                    <Pressable onPress={() => router.navigate({ pathname: '/master-data/customer' } as any)}>
+                        <View className="bg-surface p-5 rounded-[32px] mb-4 border border-border shadow-sm flex-row items-center">
                             <View className="w-16 h-16 bg-blue-50 rounded-[20px] items-center justify-center mr-4 border border-blue-100/50">
                                 <Users size={32} color="#3B82F6" />
                             </View>
                             <View className="flex-1">
                                 <View className="flex-row items-center justify-between mb-1">
-                                    <Typography variant="body1" weight="bold" className="text-textMain text-lg">Customer</Typography>
+                                    <Typography variant="body1" weight="bold" className="text-textMain text-lg">Pelanggan</Typography>
                                     <View className="bg-blue-50 px-2 py-1 rounded-lg">
-                                        <Typography className="text-blue-600 text-[10px] font-bold">{stats.customers} Data</Typography>
+                                        <Typography className="text-blue-600 text-xs font-bold">{stats.customers} Data</Typography>
                                     </View>
                                 </View>
                                 <Typography className="text-textGray text-xs leading-relaxed">
@@ -142,15 +142,15 @@ export default function MasterDataScreen() {
                     </Pressable>
 
                     <Pressable onPress={() => router.push('/master-data/supplier')}>
-                        <View className="bg-surface p-5 rounded-[32px] mb-4 border border-transparent shadow-sm flex-row items-center">
+                        <View className="bg-surface p-5 rounded-[32px] mb-4 border border-border shadow-sm flex-row items-center">
                             <View className="w-16 h-16 bg-amber-50 rounded-[20px] items-center justify-center mr-4 border border-amber-100/50">
                                 <Building2 size={32} color="#F59E0B" />
                             </View>
                             <View className="flex-1">
                                 <View className="flex-row items-center justify-between mb-1">
-                                    <Typography variant="body1" weight="bold" className="text-textMain text-lg">Supplier</Typography>
+                                    <Typography variant="body1" weight="bold" className="text-textMain text-lg">Pemasok</Typography>
                                     <View className="bg-amber-50 px-2 py-1 rounded-lg">
-                                        <Typography className="text-amber-600 text-[10px] font-bold">{stats.suppliers} Data</Typography>
+                                        <Typography className="text-amber-600 text-xs font-bold">{stats.suppliers} Data</Typography>
                                     </View>
                                 </View>
                                 <Typography className="text-textGray text-xs leading-relaxed">
@@ -164,7 +164,7 @@ export default function MasterDataScreen() {
                     </Pressable>
 
                     <Pressable onPress={() => router.push('/master-data/sparepart')}>
-                        <View className="bg-surface p-5 rounded-[32px] mb-4 border border-transparent shadow-sm flex-row items-center">
+                        <View className="bg-surface p-5 rounded-[32px] mb-4 border border-border shadow-sm flex-row items-center">
                             <View className="w-16 h-16 bg-emerald-50 rounded-[20px] items-center justify-center mr-4 border border-emerald-100/50">
                                 <Wrench size={32} color="#059669" />
                             </View>
@@ -172,7 +172,7 @@ export default function MasterDataScreen() {
                                 <View className="flex-row items-center justify-between mb-1">
                                     <Typography variant="body1" weight="bold" className="text-textMain text-lg">Sparepart</Typography>
                                     <View className="bg-emerald-50 px-2 py-1 rounded-lg">
-                                        <Typography className="text-emerald-600 text-[10px] font-bold">{stats.spareparts} Items</Typography>
+                                        <Typography className="text-emerald-600 text-xs font-bold">{stats.spareparts} Items</Typography>
                                     </View>
                                 </View>
                                 <Typography className="text-textGray text-xs leading-relaxed">
@@ -186,7 +186,7 @@ export default function MasterDataScreen() {
                     </Pressable>
 
                     <Pressable onPress={() => router.push('/master-data/jasa-servis')}>
-                        <View className="bg-surface p-5 rounded-[32px] mb-4 border border-transparent shadow-sm flex-row items-center">
+                        <View className="bg-surface p-5 rounded-[32px] mb-4 border border-border shadow-sm flex-row items-center">
                             <View className="w-16 h-16 bg-purple-50 rounded-[20px] items-center justify-center mr-4 border border-purple-100/50">
                                 <Tag size={32} color="#8B5CF6" />
                             </View>
@@ -194,7 +194,7 @@ export default function MasterDataScreen() {
                                 <View className="flex-row items-center justify-between mb-1">
                                     <Typography variant="body1" weight="bold" className="text-textMain text-lg">Jasa Servis</Typography>
                                     <View className="bg-purple-50 px-2 py-1 rounded-lg">
-                                        <Typography className="text-purple-600 text-[10px] font-bold">{stats.jasa} Data</Typography>
+                                        <Typography className="text-purple-600 text-xs font-bold">{stats.jasa} Data</Typography>
                                     </View>
                                 </View>
                                 <Typography className="text-textGray text-xs leading-relaxed">
@@ -209,7 +209,7 @@ export default function MasterDataScreen() {
 
                     {(user?.role === 'ADMIN' || user?.role === 'MANAGER') && (
                         <Pressable onPress={() => router.push('/master-data/asset')}>
-                            <View className="bg-surface p-5 rounded-[32px] mb-4 border border-transparent shadow-sm flex-row items-center">
+                            <View className="bg-surface p-5 rounded-[32px] mb-4 border border-border shadow-sm flex-row items-center">
                                 <View className="w-16 h-16 bg-rose-50 rounded-[20px] items-center justify-center mr-4 border border-rose-100/50">
                                     <Box size={32} color="#E11D48" />
                                 </View>
@@ -217,7 +217,7 @@ export default function MasterDataScreen() {
                                     <View className="flex-row items-center justify-between mb-1">
                                         <Typography variant="body1" weight="bold" className="text-textMain text-lg">Aset Perusahaan</Typography>
                                         <View className="bg-rose-50 px-2 py-1 rounded-lg">
-                                            <Typography className="text-rose-600 text-[10px] font-bold">Aktiva Tetap</Typography>
+                                            <Typography className="text-rose-600 text-xs font-bold">Aktiva Tetap</Typography>
                                         </View>
                                     </View>
                                     <Typography className="text-textGray text-xs leading-relaxed">

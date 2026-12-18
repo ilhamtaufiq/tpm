@@ -9,9 +9,9 @@ import { useOrientationLock } from '../../hooks/useOrientationLock';
 import { useResponsive } from '../../hooks/useResponsive';
 
 const OPTIONS: { id: OrientationLockMode; label: string; hint: string }[] = [
-    { id: 'auto', label: 'Auto', hint: 'Ikuti rotasi perangkat' },
-    { id: 'portrait', label: 'Portrait', hint: 'Kunci vertikal' },
-    { id: 'landscape', label: 'Landscape', hint: 'Kunci horizontal' },
+    { id: 'auto', label: 'Otomatis', hint: 'Mode otomatis: orientasi mengikuti rotasi perangkat' },
+    { id: 'portrait', label: 'Vertikal', hint: 'Mode vertikal: layar dikunci tegak' },
+    { id: 'landscape', label: 'Horizontal', hint: 'Mode horizontal: layar dikunci mendatar' },
 ];
 
 interface OrientationControlProps {
@@ -34,10 +34,10 @@ export const OrientationControl = ({ compact = false }: OrientationControlProps)
                 </View>
                 <View className="flex-1">
                     <Typography variant="body2" weight="bold" className="text-text">
-                        Orientasi: {OPTIONS.find((o) => o.id === orientationLock)?.label}
+                        Mode orientasi: {OPTIONS.find((o) => o.id === orientationLock)?.label}
                     </Typography>
                     <Typography variant="caption" className="text-textGray">
-                        Saat ini {isLandscape ? 'landscape' : 'portrait'} • Ketuk untuk ganti
+                        Orientasi saat ini {isLandscape ? 'horizontal' : 'vertikal'} • Ketuk untuk ganti mode
                     </Typography>
                 </View>
             </Pressable>
@@ -55,7 +55,7 @@ export const OrientationControl = ({ compact = false }: OrientationControlProps)
                         Orientasi Layar
                     </Typography>
                     <Typography variant="caption" className="text-textGray">
-                        Aktif: {orientation === 'landscape' ? 'Landscape' : 'Portrait'}
+                        Orientasi saat ini: {orientation === 'landscape' ? 'Horizontal' : 'Vertikal'}
                     </Typography>
                 </View>
             </View>

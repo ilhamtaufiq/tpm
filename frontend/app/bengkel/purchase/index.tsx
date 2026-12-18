@@ -32,6 +32,7 @@ import { format } from 'date-fns/format';
 import { id as localeID } from 'date-fns/locale/id';
 import { usePembelianPartsList, useReturPembelianList, useBatalReturPembelian } from '../../../hooks/useBengkel';
 import { formatCurrency, tanggalLokal } from '../../../utils/format';
+import { labelKode } from '../../../utils/labels';
 import { getErrorMessage } from '../../../utils/error';
 import { ReturPembelianModal } from '../../../components/ReturPembelianModal';
 import { getCustomTabBarBottomPadding } from '../../../components/ui/CustomTabBar';
@@ -182,7 +183,7 @@ export default function PurchaseIndexScreen() {
                                         </Typography>
                                         <View className={`px-2.5 py-1 rounded-full ${item.status_bayar?.toUpperCase() === 'LUNAS' ? 'bg-emerald-50' : 'bg-red-50'}`}>
                                             <Typography className={`text-[8px] font-bold uppercase ${item.status_bayar?.toUpperCase() === 'LUNAS' ? 'text-emerald-600' : 'text-red-600'}`}>
-                                                {item.status_bayar || 'UNPAID'}
+                                                {labelKode(item.status_bayar || 'UNPAID')}
                                             </Typography>
                                         </View>
                                     </View>
@@ -297,11 +298,11 @@ export default function PurchaseIndexScreen() {
                                             <Typography variant="caption" className="text-textGray font-bold uppercase tracking-widest text-[9px]">Status Pembayaran</Typography>
                                             <View className="flex-row items-center mt-0.5">
                                                 <Badge
-                                                    label={selectedPurchase?.status_bayar || 'UNPAID'}
+                                                    label={labelKode(selectedPurchase?.status_bayar || 'UNPAID')}
                                                     variant={selectedPurchase?.status_bayar?.toUpperCase() === 'LUNAS' ? 'success' : 'error'}
                                                 />
                                                 <Typography className="text-textGray text-xs ml-2">
-                                                    Via: {selectedPurchase?.metode_bayar || '-'}
+                                                    Via: {labelKode(selectedPurchase?.metode_bayar)}
                                                 </Typography>
                                             </View>
                                         </View>

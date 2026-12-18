@@ -66,6 +66,7 @@ export default function ProfileScreen() {
         variant: 'success' | 'error' | 'warning' | 'info';
         type: 'alert' | 'confirm';
         confirmText?: string;
+        cancelText?: string;
         onConfirm?: () => void;
     }>({
         visible: false,
@@ -193,6 +194,8 @@ export default function ProfileScreen() {
             message: "Anda yakin ingin mengakhiri sesi dan keluar dari aplikasi?",
             variant: 'warning',
             type: 'confirm',
+            confirmText: 'Ya, keluar',
+            cancelText: 'Batal',
             onConfirm: async () => {
                 await authService.clearPushToken().catch((error) => {
                     console.warn('[Profile] Failed to clear push token before logout', error);
@@ -573,7 +576,7 @@ export default function ProfileScreen() {
                 </Pressable>
 
                 <View className="items-center pb-24">
-                    <Typography variant="caption" className="text-text/20">Versi Aplikasi {Constants.expoConfig?.version || '1.0.0'} • TPM Super App Mobile</Typography>
+                    <Typography variant="caption" className="text-textGray">Versi Aplikasi {Constants.expoConfig?.version || '1.0.0'} • TPM Super App Mobile</Typography>
                 </View>
             </ScrollView>
 
@@ -584,6 +587,7 @@ export default function ProfileScreen() {
                 variant={dialogConfig.variant}
                 type={dialogConfig.type}
                 confirmText={dialogConfig.confirmText}
+                cancelText={dialogConfig.cancelText}
                 onClose={() => setDialogConfig(prev => ({ ...prev, visible: false }))}
                 onConfirm={dialogConfig.onConfirm}
                 loading={isResetting}
