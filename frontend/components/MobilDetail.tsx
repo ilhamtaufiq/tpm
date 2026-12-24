@@ -386,7 +386,7 @@ export const MobilDetail = ({ unit: initialUnit, onClose, onEdit, onSell }: Mobi
     return (
         <View className="flex-1 bg-surface">
             <StatusBar barStyle="light-content" />
-            <ContentWrapper showsVerticalScrollIndicator={false} className="flex-1">
+            <ContentWrapper showsVerticalScrollIndicator={false} className="flex-1" style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32 }}>
                 {/* Fixed Header Overlay (Mobile Style) */}
                 <View className="absolute top-6 left-6 right-6 z-10 flex-row justify-between items-center">
                     <Pressable
