@@ -242,6 +242,13 @@ export async function printBleReceipt(
             5000,
             'Timeout inisialisasi printer Bluetooth.',
         );
+        // Tutup koneksi lama bila ada: cetak kedua gagal "Bluetooth tidak terhubung"
+        // karena socket sesi sebelumnya masih dipegang.
+        try {
+            await printer.closeConn();
+        } catch {
+            // belum ada koneksi
+        }
         await withTimeout(
             printer.connectPrinter(macAddress),
             8000,
@@ -323,6 +330,14 @@ export async function printBleReceipt(
     } catch (error) {
         console.error('[Print] BLE print failed:', error);
         throw formatBlePrintError(error);
+    } finally {
+        // Biarkan data terakhir flush, lalu putuskan koneksi agar sesi berikutnya bersih.
+        await delay(200);
+        try {
+            await printer.closeConn();
+        } catch (e) {
+            console.warn('[Print] closeConn after print failed:', e);
+        }
     }
 }
 
