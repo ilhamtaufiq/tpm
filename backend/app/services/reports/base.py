@@ -981,9 +981,16 @@ class BaseReportService:
         # Mobil profit is recognized only after the car is fully sold. Active
         # bookings remain stock + customer DP/piutang neutralizers.
         laba_mobil_gross = sold_revenue - hpp_sold_price - hpp_sold_prep - mobil_total_repairs_sold
+        # Penalti sah hanya dari pembatalan booking: cancel_booking menolkan
+        # harga_jual/dp dan menimpa laba_tpm menjadi nilai penalti. Transaksi
+        # BATAL hasil VOID penjualan lunas (cancel_sale) mempertahankan
+        # harga_jual, jadi syarat harga_jual == 0 AND dp == 0 mengecualikan
+        # laba penjualan lama yang belum terkoreksi di data.
         mobil_penalty_income = float(self.db.query(func.sum(TransaksiPenjualanMobil.laba_tpm)).filter(
             TransaksiPenjualanMobil.status_bayar == PaymentStatus.BATAL,
             TransaksiPenjualanMobil.laba_tpm > 0,
+            TransaksiPenjualanMobil.harga_jual == 0,
+            TransaksiPenjualanMobil.dp == 0,
             func.date(TransaksiPenjualanMobil.updated_at) >= tanggal_dari,
             func.date(TransaksiPenjualanMobil.updated_at) <= tanggal_sampai,
         ).scalar() or 0)
