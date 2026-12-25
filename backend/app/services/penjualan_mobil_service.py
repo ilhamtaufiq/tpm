@@ -1611,14 +1611,24 @@ class PenjualanMobilService:
                 ))
 
         # 3. Mark sale as cancelled and release the car back to inventory.
-        # Nilai modal/laba asli dipertahankan sebagai jejak audit: yang dibatalkan
-        # adalah transaksi jualnya, bukan modal unit. Laporan sudah mengecualikan
-        # transaksi BATAL, jadi angka ini tidak ikut dihitung.
+        # Nilai modal/harga jual asli dipertahankan sebagai jejak audit, tetapi
+        # laba_tpm/laba_investor wajib dinolkan: laporan laba rugi menjumlahkan
+        # laba_tpm transaksi BATAL sebagai pendapatan penalti pembatalan
+        # booking, jadi laba penjualan lama yang dipertahankan akan terhitung
+        # lagi sebagai penalti (kasus VOID MBL2611300001, Rp69.606.000).
+        # Nilai laba lama dicatat di catatan + audit pembatalan_keuangan.
+        laba_tpm_lama = transaksi.laba_tpm or Decimal("0")
+        laba_investor_lama = transaksi.laba_investor or Decimal("0")
+        transaksi.laba_tpm = Decimal("0")
+        transaksi.laba_investor = Decimal("0")
         transaksi.status_bayar = PaymentStatus.BATAL
         transaksi.catatan = (transaksi.catatan or "").strip()
         if transaksi.catatan:
             transaksi.catatan += " | "
-        transaksi.catatan += "DIBATALKAN"
+        transaksi.catatan += (
+            f"DIBATALKAN - Laba TPM lama: {laba_tpm_lama}, "
+            f"Laba investor lama: {laba_investor_lama}"
+        )
         if alasan:
             transaksi.catatan += f" | Alasan: {alasan}"
 
