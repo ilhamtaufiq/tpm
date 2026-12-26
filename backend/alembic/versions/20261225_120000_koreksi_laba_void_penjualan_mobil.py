@@ -1,6 +1,6 @@
 """Koreksi laba_tpm/laba_investor transaksi BATAL hasil VOID penjualan lunas
 
-Revision ID: 20261225_120000_koreksi_laba_void
+Revision ID: 20261225_120000_koreksi_void
 Revises: 20261211_170000_tiket_lampiran
 Create Date: 2026-12-25 12:00:00
 
@@ -21,7 +21,7 @@ from typing import Sequence, Union
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "20261225_120000_koreksi_laba_void"
+revision: str = "20261225_120000_koreksi_void"
 down_revision: Union[str, None] = "20261211_170000_tiket_lampiran"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
