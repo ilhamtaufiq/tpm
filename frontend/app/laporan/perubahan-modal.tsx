@@ -143,7 +143,10 @@ export default function LaporanPerubahanModalScreen() {
         // Selisih stok opname (edit stok di Master Data) — ikut aliran ekuitas.
         const koreksiStok = r.penambahan?.koreksi_stok_sparepart || 0;
         const modalNonKas = r.penambahan?.modal_non_kas?.total || 0;
-        const prive = (r.pengurangan?.prive || 0) + (r.pengurangan?.pengembalian_modal || 0);
+        const prive = r.pengurangan?.prive || 0;
+        // Pengambilan/pengembalian modal BUKAN prive: mengurangi Modal Akhir
+        // tanpa mengurangi laba, tampil baris sendiri.
+        const pengambilanModal = r.pengurangan?.pengembalian_modal || 0;
         // info.laba_operasional = laba SEBELUM prive (period_profit_sot). Inilah
         // komponen aliran ekuitas — bukan laba_bersih yang sudah dipotong prive.
         // Kini = persis laba_operasional Laporan Laba Rugi untuk periode filter
@@ -166,7 +169,7 @@ export default function LaporanPerubahanModalScreen() {
         // Investor = hutang, BUKAN aliran modal — dana & pembayaran investor tidak
         // masuk rumus ini (selaras modal_service.raw_theoretical). labaInvestor
         // sudah dikurangkan di dalam laba_operasional (base.py: laba_mobil_tpm).
-        const perubahanBersihAliran = setoranKas + penyesuaianBackdateNonImpor + penyesuaianHargaBeli + koreksiStok + modalNonKas + labaDitahanSebelumnya + mutasiModalSebelumnya + labaOperasional - prive;
+        const perubahanBersihAliran = setoranKas + penyesuaianBackdateNonImpor + penyesuaianHargaBeli + koreksiStok + modalNonKas + labaDitahanSebelumnya + mutasiModalSebelumnya + labaOperasional - prive - pengambilanModal;
         const expectedModalAkhirAliran = modalAwal + perubahanBersihAliran;
 
         const validasi = r.info?.validasi;
@@ -193,6 +196,7 @@ export default function LaporanPerubahanModalScreen() {
             // ke laba periode), agar baris laba = Laba Rugi periode yang sama.
             coversBeforeOpening: !!r.modal_awal_flow_dari && r.modal_awal_flow_dari > reportParams.tanggal_dari,
             prive,
+            pengambilanModal,
             modalAkhir,
             perubahanBersih: perubahanBersihAliran,
             expectedModalAkhir,
@@ -418,6 +422,12 @@ export default function LaporanPerubahanModalScreen() {
                                 <Typography variant="caption" weight="bold" className="text-rose-600 mb-2 uppercase tracking-widest">Pengurangan</Typography>
                                 <FinancialRow label="Prive/ Pengambilan Pemilik" value={equity.prive} isNegative />
                                 <Typography variant="caption" className="text-textGray text-[11px] mb-2 pl-1">* pengambilan pemilik dan akun ini hanya muncul di laporan perubahan modal saja, karena sifat nya mengurangi kumulatif antar modal dan laba/rugi</Typography>
+                                {equity.pengambilanModal > 0 && (
+                                    <>
+                                        <FinancialRow label="Pengambilan Modal" value={equity.pengambilanModal} isNegative />
+                                        <Typography variant="caption" className="text-textGray text-[11px] mb-2 pl-1">* modal ditarik permanen dari usaha (bukan prive pemilik, bukan beban) — mengurangi Modal Akhir, laba rugi tidak berubah</Typography>
+                                    </>
+                                )}
                                 {equity.labaOperasional < 0 && (
                                     <FinancialRow label="Rugi Operasional Periode" value={Math.abs(equity.labaOperasional)} isNegative />
                                 )}

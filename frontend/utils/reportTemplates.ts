@@ -285,7 +285,8 @@ export const buildCapitalExportHtml = (data: CapitalReport, date: Date, filterTy
     const modalNonKas = data.penambahan?.modal_non_kas?.total || 0;
     const labaBersih = data.info?.laba_bersih ?? data.laba_ditahan_periode ?? 0;
     const diskonPenjualanBengkel = data.info?.diskon_penjualan_bengkel || 0;
-    const prive = (data.pengurangan?.prive || 0) + (data.pengurangan?.pengembalian_modal || 0);
+    const prive = data.pengurangan?.prive || 0;
+    const pengambilanModal = data.pengurangan?.pengembalian_modal || 0;
     const labaOperasional = data.info?.laba_operasional ?? (labaBersih + prive);
     // Laba kumulatif sejak posisi pembuka s/d sehari sebelum tanggal_dari —
     // penyeimbang karena labaOperasional kini hanya periode filter (= Laba Rugi).
@@ -293,7 +294,7 @@ export const buildCapitalExportHtml = (data: CapitalReport, date: Date, filterTy
     // Setoran − prive sejak posisi pembuka s/d sebelum tanggal_dari (setoran/prive di atas = periode filter).
     const mutasiModalSebelumnya = data.info?.mutasi_modal_sebelumnya ?? data.mutasi_modal_sebelumnya ?? 0;
     const modalAkhir = data.modal_akhir || 0;
-    const perubahanBersih = setoranKas + penyesuaianBackdateNonImpor + penyesuaianHargaBeli + koreksiStok + modalNonKas + labaDitahanSebelumnya + mutasiModalSebelumnya + labaOperasional - prive;
+    const perubahanBersih = setoranKas + penyesuaianBackdateNonImpor + penyesuaianHargaBeli + koreksiStok + modalNonKas + labaDitahanSebelumnya + mutasiModalSebelumnya + labaOperasional - prive - pengambilanModal;
     const expectedModalAkhirAliran = modalAwal + perubahanBersih;
     const validasi = data.info?.validasi;
     const expectedModalAkhir = validasi?.modal_teoritis ?? expectedModalAkhirAliran;
@@ -379,6 +380,11 @@ export const buildCapitalExportHtml = (data: CapitalReport, date: Date, filterTy
                     <td>Prive / Pengambilan Pemilik</td>
                     <td class="amount">${formatCurrency(0)}</td>
                 </tr>`}
+                ${pengambilanModal > 0 ? `
+                <tr>
+                    <td>Pengambilan Modal</td>
+                    <td class="amount negative">(${formatCurrency(pengambilanModal)})</td>
+                </tr>` : ''}
                 ${labaOperasional < 0 ? `
                 <tr>
                     <td>Rugi Operasional Periode</td>
@@ -400,7 +406,7 @@ export const buildCapitalExportHtml = (data: CapitalReport, date: Date, filterTy
                     <td class="amount">${formatCurrency(perubahanBersih)}</td>
                 </tr>
                 <tr>
-                    <td style="padding-left: 18px; color: #64748b; font-size: 11px;">* = setoran + laba operasional − prive. Dana/pembayaran investor adalah hutang, bukan aliran ekuitas.</td>
+                    <td style="padding-left: 18px; color: #64748b; font-size: 11px;">* = setoran + laba operasional − prive − pengambilan modal. Dana/pembayaran investor adalah hutang, bukan aliran ekuitas.</td>
                     <td class="amount" style="font-size: 11px; color: #64748b;"></td>
                 </tr>
                 ${coversBeforeOpening ? `

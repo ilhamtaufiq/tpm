@@ -197,6 +197,16 @@ class NeracaService(BaseReportService):
             KasBank.tipe == KasBankType.MASUK,
             KasBank.tanggal <= as_of_date
         ).scalar() or 0)
+
+        # Pengambilan/pengembalian modal kumulatif (kas KELUAR bersumber
+        # modal): modal ditarik permanen dari usaha. Bukan prive pemilik dan
+        # bukan beban — mengurangi ekuitas komponen agar cocok identitas
+        # aset − hutang (kasnya sudah keluar dari aktiva).
+        pengambilan_modal = float(self.db.query(func.sum(KasBank.nominal)).filter(
+            KasBank.sumber == KasBankSource.MODAL,
+            KasBank.tipe == KasBankType.KELUAR,
+            KasBank.tanggal <= as_of_date
+        ).scalar() or 0)
         
         # Use RAW stock_mobil for modal calculation because internal repairs physically increase asset value.
         # Internal repair is already recorded as Bengkel profit, so offset it
@@ -327,7 +337,7 @@ class NeracaService(BaseReportService):
 
         # ═══════════════════════════════════════════════════════════════
         # BOTTOM-UP EQUITY: Compute from components
-        # Formula: Setoran Modal (Kas + Non-Kas) + Laba Ditahan - Prive
+        # Formula: Setoran Modal (Kas + Non-Kas) + Laba Ditahan - Prive - Pengambilan Modal
         # This MUST match (Assets - Liabilities) if accounting is correct
         # ═══════════════════════════════════════════════════════════════
         # reval_reserve tidak ditambahkan terpisah: persediaan sudah dinilai
@@ -352,7 +362,7 @@ class NeracaService(BaseReportService):
         )
         setoran_modal = setoran_modal_kas + modal_non_kas
 
-        equity_from_components = setoran_modal + retained_earnings - prive_total
+        equity_from_components = setoran_modal + retained_earnings - prive_total - pengambilan_modal
         
         # The REAL selisih: difference between bottom-up and identity approaches
         # If accounting is perfect, this should be 0
@@ -499,6 +509,7 @@ class NeracaService(BaseReportService):
                 "penyesuaian_harga_beli_sparepart": reval_reserve,
                 "koreksi_stok_sparepart": koreksi_stok,
                 "prive": prive_total,
+                "pengambilan_modal": pengambilan_modal,
                 "modal_persediaan": modal_persediaan,
                 "modal_stok_mobil": modal_stok_mobil,
                 "modal_aset_tetap": modal_aset_tetap,
