@@ -18,6 +18,7 @@ import Filter from 'lucide-react-native/dist/esm/icons/funnel.js';
 import RefreshCw from 'lucide-react-native/dist/esm/icons/refresh-cw.js';
 import Plus from 'lucide-react-native/dist/esm/icons/plus.js';
 import PlusCircle from 'lucide-react-native/dist/esm/icons/circle-plus.js';
+import MinusCircle from 'lucide-react-native/dist/esm/icons/circle-minus.js';
 import ArrowDownLeft from 'lucide-react-native/dist/esm/icons/arrow-down-left.js';
 import ArrowUpRight from 'lucide-react-native/dist/esm/icons/arrow-up-right.js';
 import Search from 'lucide-react-native/dist/esm/icons/search.js';
@@ -116,7 +117,7 @@ export default function MutasiKasScreen() {
 
     const [selectedFilter, setSelectedFilter] = useState<KasBankJenis | 'all'>((jenis as KasBankJenis) || roleAccount || 'all');
     const [refreshing, setRefreshing] = useState(false);
-    const [mode, setMode] = useState<'transfer' | 'modal'>('transfer');
+    const [mode, setMode] = useState<'transfer' | 'modal' | 'pengambilan'>('transfer');
     const [isSheetOpen, setIsSheetOpen] = useState(false);
 
     // API Hooks
@@ -144,8 +145,9 @@ export default function MutasiKasScreen() {
 
     // Effect to handle direct action from navigation
     useEffect(() => {
-        if (action === 'modal') {
-            setMode('modal');
+        if (action === 'modal' || action === 'pengambilan') {
+            setMode(action);
+            setModalForm(p => ({ ...p, keterangan: action === 'pengambilan' ? 'Pengambilan Modal' : 'Setoran Modal' }));
             setTimeout(() => bottomSheetRef.current?.expand(), 200);
         } else if (action === 'transfer') {
             setMode('transfer');
@@ -244,7 +246,7 @@ export default function MutasiKasScreen() {
         setRefreshing(false);
     }, [refetchTx, refetchBalances]);
 
-    const handleOpenSheet = (m: 'transfer' | 'modal') => {
+    const handleOpenSheet = (m: 'transfer' | 'modal' | 'pengambilan') => {
         setMode(m);
         setIsSheetOpen(true);
         if (Platform.OS === 'web') {
@@ -309,11 +311,16 @@ export default function MutasiKasScreen() {
 
     const handleCreateModal = async () => {
         if (!modalForm.nominal || !modalForm.keterangan) return;
+        // Pengambilan modal = kas KELUAR bersumber modal: mengurangi Modal
+        // Akhir di Laporan Perubahan Modal, BUKAN prive (pengambilan pemilik)
+        // dan bukan beban, jadi laba rugi tidak berubah.
+        const isPengambilan = mode === 'pengambilan';
+        const labelModal = isPengambilan ? 'Pengambilan modal' : 'Setoran modal';
         try {
             const modalPayloadBase = {
                 tanggal: modalForm.tanggal,
                 jenis: modalForm.jenis,
-                tipe: 'MASUK' as const,
+                tipe: isPengambilan ? 'KELUAR' as const : 'MASUK' as const,
                 nominal: parseNumber(modalForm.nominal),
                 sumber: 'modal',
                 keterangan: modalForm.keterangan,
@@ -321,20 +328,20 @@ export default function MutasiKasScreen() {
             const result = await offlineAwareWrite(queryClient, {
                 type: 'finance.createTransaction',
                 payload: modalPayloadBase,
-                label: 'Setoran modal',
+                label: labelModal,
                 description: modalForm.keterangan,
                 onlineFn: () => createTxMutation.mutateAsync(modalPayloadBase),
             });
             handleCloseSheet();
-            setModalForm({ jenis: 'KAS_UTAMA', tanggal: getTodayString(), nominal: '', keterangan: 'Setoran Modal' });
+            setModalForm({ jenis: 'KAS_UTAMA', tanggal: getTodayString(), nominal: '', keterangan: isPengambilan ? 'Pengambilan Modal' : 'Setoran Modal' });
             setTimeout(() => {
                 setDialogConfig({
                     visible: true,
                     title: result.mode === 'offline' ? 'Offline Mode' : 'Sukses',
                     message:
                         result.mode === 'offline'
-                            ? 'Setoran modal tersimpan di antrean offline (perangkat).'
-                            : 'Setoran modal berhasil disimpan',
+                            ? `${labelModal} tersimpan di antrean offline (perangkat).`
+                            : `${labelModal} berhasil disimpan`,
                     variant: result.mode === 'offline' ? 'info' : 'success',
                     type: 'alert',
                 });
@@ -344,7 +351,7 @@ export default function MutasiKasScreen() {
             setDialogConfig({
                 visible: true,
                 title: "Gagal",
-                message: getErrorMessage(error, "Gagal menyimpan setoran modal"),
+                message: getErrorMessage(error, `Gagal menyimpan ${labelModal.toLowerCase()}`),
                 variant: 'error',
                 type: 'alert'
             });
@@ -399,9 +406,21 @@ export default function MutasiKasScreen() {
                 items={[
                     { label: 'Transfer', value: 'transfer', icon: ArrowRightLeft },
                     { label: 'Setoran Modal', value: 'modal', icon: PlusCircle },
+                    { label: 'Pengambilan Modal', value: 'pengambilan', icon: MinusCircle },
                 ]}
                 value={mode}
-                onChange={(v) => setMode(v as 'transfer' | 'modal')}
+                onChange={(v) => {
+                    const next = v as 'transfer' | 'modal' | 'pengambilan';
+                    setMode(next);
+                    if (next !== 'transfer') {
+                        setModalForm(p => ({
+                            ...p,
+                            keterangan: next === 'pengambilan'
+                                ? (p.keterangan === 'Setoran Modal' ? 'Pengambilan Modal' : p.keterangan)
+                                : (p.keterangan === 'Pengambilan Modal' ? 'Setoran Modal' : p.keterangan),
+                        }));
+                    }
+                }}
                 className="mb-8"
             />
 
@@ -486,9 +505,14 @@ export default function MutasiKasScreen() {
                 </>
             ) : (
                 <>
-                    <Typography variant="h2" weight="bold" className="mb-6">Setoran Modal Owner</Typography>
+                    <Typography variant="h2" weight="bold" className="mb-6">{mode === 'pengambilan' ? 'Pengambilan Modal' : 'Setoran Modal Owner'}</Typography>
+                    {mode === 'pengambilan' && (
+                        <Typography variant="caption" className="text-textGray -mt-4 mb-6">
+                            Modal ditarik permanen dari usaha (bukan prive pemilik, bukan beban). Kas dan Modal Akhir berkurang, laba rugi tidak berubah.
+                        </Typography>
+                    )}
 
-                    <Typography variant="caption" weight="medium" className="mb-2 text-textGray">Simpan ke Akun</Typography>
+                    <Typography variant="caption" weight="medium" className="mb-2 text-textGray">{mode === 'pengambilan' ? 'Ambil dari Akun' : 'Simpan ke Akun'}</Typography>
                     <View className="flex-row flex-wrap mb-4">
                         {(['KAS_UTAMA', 'BANK_UTAMA', 'KAS_UNIT_BENGKEL', 'KAS_UNIT_JASA_ANGKUT', 'KAS_UNIT_MOBIL'] as KasBankJenis[]).map((jenis) => (
                             <Pressable
@@ -509,7 +533,7 @@ export default function MutasiKasScreen() {
 
                     <DatePicker
                         autoToday
-                        label="Tanggal Setoran"
+                        label={mode === 'pengambilan' ? 'Tanggal Pengambilan' : 'Tanggal Setoran'}
                         placeholder="Pilih Tanggal (YYYY-MM-DD)"
                         value={modalForm.tanggal}
                         onChange={(v) => setModalForm((p) => ({ ...p, tanggal: v }))}
@@ -517,7 +541,7 @@ export default function MutasiKasScreen() {
                     />
 
                     <Input
-                        label="Nominal Modal (Rp)"
+                        label={mode === 'pengambilan' ? 'Nominal Pengambilan (Rp)' : 'Nominal Modal (Rp)'}
                         keyboardType="numeric"
                         placeholder="0"
                         value={modalForm.nominal}
@@ -525,14 +549,14 @@ export default function MutasiKasScreen() {
                     />
 
                     <Input
-                        label="Keterangan / Catatan"
-                        placeholder="Contoh: Tambah modal awal tahun"
+                        label={mode === 'pengambilan' ? 'Keterangan / Penerima' : 'Keterangan / Catatan'}
+                        placeholder={mode === 'pengambilan' ? 'Contoh: Pengambilan modal untuk ...' : 'Contoh: Tambah modal awal tahun'}
                         value={modalForm.keterangan}
                         onChangeText={(v) => setModalForm((p) => ({ ...p, keterangan: v }))}
                     />
 
                     <Button
-                        title={createTxMutation.isPending ? 'Memproses...' : 'Simpan Modal'}
+                        title={createTxMutation.isPending ? 'Memproses...' : mode === 'pengambilan' ? 'Simpan Pengambilan' : 'Simpan Modal'}
                         onPress={handleCreateModal}
                         disabled={createTxMutation.isPending || !modalForm.nominal || !modalForm.keterangan}
                         loading={createTxMutation.isPending}

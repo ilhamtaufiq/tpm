@@ -445,11 +445,12 @@ export default function LaporanKeuanganScreen() {
         // seperti dulu (total + stok_mobil) menghitung stok dua kali.
         const modalNonKas = penambahan.modal_non_kas?.total || 0;
         const labaBersih = capitalData.info?.laba_bersih ?? capitalData.laba_ditahan_periode ?? 0;
-        const prive = (pengurangan.prive || 0) + (pengurangan.pengembalian_modal || 0);
+        const prive = pengurangan.prive || 0;
+        const pengambilanModal = pengurangan.pengembalian_modal || 0;
         const labaOperasional = capitalData.info?.laba_operasional ?? (labaBersih + prive);
         // Dana & pembayaran investor = hutang, bukan aliran ekuitas (selaras
         // modal_service.raw_theoretical). laba_operasional sudah net dari laba investor.
-        const perubahanBersih = (penambahan.setoran_modal || 0) + modalNonKas + labaOperasional - prive;
+        const perubahanBersih = (penambahan.setoran_modal || 0) + modalNonKas + labaOperasional - prive - pengambilanModal;
 
         return (
             <View className="space-y-6">
@@ -480,9 +481,15 @@ export default function LaporanKeuanganScreen() {
                             <Typography weight="bold" className="text-emerald-600">{formatCurrency(labaOperasional)}</Typography>
                         </View>
                         <View className="flex-row justify-between items-center bg-rose-50 p-4 rounded-2xl">
-                            <Typography className="text-rose-800">Prive / Penarikan</Typography>
+                            <Typography className="text-rose-800">Prive / Penarikan Pemilik</Typography>
                             <Typography weight="bold" className="text-rose-600">({formatCurrency(prive)})</Typography>
                         </View>
+                        {pengambilanModal > 0 && (
+                            <View className="flex-row justify-between items-center bg-rose-50 p-4 rounded-2xl">
+                                <Typography className="text-rose-800">Pengambilan Modal</Typography>
+                                <Typography weight="bold" className="text-rose-600">({formatCurrency(pengambilanModal)})</Typography>
+                            </View>
+                        )}
                     </View>
                 </View>
 

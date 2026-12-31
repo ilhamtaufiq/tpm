@@ -345,6 +345,13 @@ export default function NeracaScreen() {
                         <FinancialRow label="3. Prive (Pengambilan Pemilik)" value={m.prive} isNegative bold large />
                         <Typography variant="caption" className="text-textGray text-[10px] mt-1">Prive kumulatif; Prive Laba Rugi = periode berjalan saja.</Typography>
                     </View>
+
+                    {(m.pengambilan_modal || 0) > 0 && (
+                        <View className="mb-4 w-full">
+                            <FinancialRow label="4. Pengambilan Modal" value={m.pengambilan_modal} isNegative bold large />
+                            <Typography variant="caption" className="text-textGray text-[10px] mt-1">Modal ditarik permanen dari usaha, kumulatif. Bukan prive pemilik dan bukan beban.</Typography>
+                        </View>
+                    )}
                 </View>
             </Card>
         );
@@ -456,7 +463,7 @@ export default function NeracaScreen() {
                     )}
                 </View>
                 <Typography variant="caption" className="text-slate-100/70 text-[10px] mt-3 leading-relaxed">
-                    Aktiva = Kas & Bank + Piutang + Persediaan + Stok Mobil + Aset Tetap. Pasiva = Hutang + Modal (Setoran + Laba Operasional − Prive). Selisih ≠ 0 = ada transaksi belum tercatat / salah pos.
+                    Aktiva = Kas & Bank + Piutang + Persediaan + Stok Mobil + Aset Tetap. Pasiva = Hutang + Modal (Setoran + Laba Operasional − Prive − Pengambilan Modal). Selisih ≠ 0 = ada transaksi belum tercatat / salah pos.
                 </Typography>
             </View>
         );

@@ -64,6 +64,8 @@ export interface NeracaModal {
     penyesuaian_harga_beli_sparepart?: number;
     koreksi_stok_sparepart?: number;
     prive: number;
+    /** Pengambilan/pengembalian modal kumulatif (bukan prive). */
+    pengambilan_modal?: number;
     total_modal: number;
     selisih_modal?: number;
     modal_komponen?: number;
