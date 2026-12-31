@@ -18,7 +18,7 @@ from app.models.mobil import Mobil, MobilMedia, MobilBiayaLainnya, MobilPartServ
 from app.models.bengkel import SparePart, PengeluaranBengkel
 from app.models.bengkel import TransaksiPenjualanBengkel
 from app.schemas.mobil import MobilCreate, MobilUpdate
-from app.utils.constants import CarStatus, OwnershipType, PaymentStatus, PaymentMethod, TRANSACTION_PREFIXES, KasBankType, KasBankSource, KasBankJenis, HutangSource, HutangStatus, ExpenseCategory, PiutangSource
+from app.utils.constants import CarStatus, OwnershipType, PaymentStatus, PaymentMethod, TRANSACTION_PREFIXES, KasBankType, KasBankSource, KasBankJenis, HutangSource, HutangStatus, ExpenseCategory, PiutangSource, InvestorDisbursementStatus
 from app.models.keuangan import HutangUsaha, HutangStatus, PiutangUsaha, KasBank
 from app.services.kas_bank_integration import create_kas_entry
 from app.realtime import publish_realtime_event
@@ -510,6 +510,13 @@ class MobilService:
                     detail=f"Nomor plat '{update_data['nomor_plat']}' sudah digunakan",
                 )
 
+        # Persentase bagi hasil investor diisi manual dan baru pasti setelah
+        # modal unit fix, jadi editnya wajib boleh walau unit sudah BOOKING.
+        # Snapshot di transaksi penjualan harus ikut disinkronkan: tanpa itu
+        # pelunasan menghitung nominal laba investor dari persentase lama
+        # saat booking dibuat, bukan persentase hasil edit di data unit.
+        investor_split_diubah = self._validate_investor_split_change(mobil, update_data)
+
         # Koreksi harga beli (diizinkan walau unit sudah ada DP / booking).
         # Hutang beli yang belum lunas ikut digeser — aset dan kewajiban naik
         # bersama, jadi bukan setoran modal. Sisanya jadi revaluasi stok
@@ -527,10 +534,110 @@ class MobilService:
         if harga_berubah:
             self._sync_booking_snapshot(mobil)
 
+        if investor_split_diubah:
+            self._sync_investor_split_snapshot(mobil)
+
         self.db.commit()
         self.db.refresh(mobil)
         self._emit_change(mobil, "updated")
         return mobil
+
+    def _transaksi_aktif(self, mobil: Mobil) -> Optional[TransaksiPenjualanMobil]:
+        return (
+            self.db.query(TransaksiPenjualanMobil)
+            .filter(
+                TransaksiPenjualanMobil.mobil_id == mobil.id,
+                TransaksiPenjualanMobil.status_bayar != PaymentStatus.BATAL,
+            )
+            .first()
+        )
+
+    def _validate_investor_split_change(self, mobil: Mobil, update_data: Dict[str, Any]) -> bool:
+        """True bila snapshot bagi hasil transaksi perlu disinkronkan dari unit.
+
+        Sinkronisasi jalan bila persentase/tipe kepemilikan di unit berubah,
+        atau snapshot transaksi sudah terlanjur beda dari unit (data lama
+        sebelum perbaikan ini) dan form edit menyimpan ulang nilainya —
+        jadi unit terdampak bisa diperbaiki cukup dengan edit + simpan lagi.
+        """
+        if "persentase_investor" not in update_data and "tipe_kepemilikan" not in update_data:
+            return False
+
+        persentase_baru = update_data.get("persentase_investor")
+        if persentase_baru is None:
+            persentase_baru = mobil.persentase_investor
+        persentase_baru = Decimal(str(persentase_baru))
+        if persentase_baru < 0 or persentase_baru > 100:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Persentase bagi hasil investor harus antara 0 sampai 100%",
+            )
+        tipe_baru = update_data.get("tipe_kepemilikan") or mobil.tipe_kepemilikan
+
+        transaksi = self._transaksi_aktif(mobil)
+        if not transaksi:
+            return False
+
+        berubah = (
+            persentase_baru != Decimal(str(mobil.persentase_investor or 0))
+            or tipe_baru != mobil.tipe_kepemilikan
+            or persentase_baru != Decimal(str(transaksi.persentase_investor or 0))
+            or tipe_baru != transaksi.tipe_kepemilikan
+        )
+        if not berubah:
+            return False
+
+        # Dana investor sudah (sebagian) cair: nominal yang sudah dibayar
+        # tidak boleh berubah diam-diam lewat edit persentase. Koreksinya
+        # harus lewat penyesuaian pencairan, bukan rewrite snapshot.
+        sudah_cair = (
+            transaksi.status_bayar == PaymentStatus.LUNAS
+            and (
+                transaksi.status_pencairan
+                in (InvestorDisbursementStatus.SEBAGIAN, InvestorDisbursementStatus.DICAIRKAN)
+                or Decimal(str(transaksi.nominal_pencairan or 0)) > 0
+            )
+        )
+        if sudah_cair:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "Persentase bagi hasil investor tidak dapat diubah: "
+                    "dana investor unit ini sudah dicairkan. "
+                    "Kembalikan persentase ke nilai semula untuk menyimpan perubahan lain."
+                ),
+            )
+        return True
+
+    def _sync_investor_split_snapshot(self, mobil: Mobil) -> None:
+        """Samakan snapshot bagi hasil transaksi dengan data unit terbaru.
+
+        Booking/cicilan: laba investor tetap 0 sampai LUNAS, persentase
+        terbaru yang dipakai saat pelunasan. Sudah LUNAS tapi belum
+        dicairkan: nominal laba investor/TPM langsung dihitung ulang
+        dengan rumus yang sama seperti pelunasan (harga jual - total modal).
+        """
+        transaksi = self._transaksi_aktif(mobil)
+        if not transaksi:
+            return
+
+        transaksi.tipe_kepemilikan = mobil.tipe_kepemilikan
+        transaksi.persentase_investor = Decimal(str(mobil.persentase_investor or 0))
+
+        if transaksi.status_bayar != PaymentStatus.LUNAS:
+            transaksi.laba_investor = Decimal("0")
+            transaksi.laba_tpm = transaksi.laba_kotor
+            return
+
+        if mobil.tipe_kepemilikan == OwnershipType.TPM:
+            laba_investor = Decimal("0")
+        else:
+            laba_split = Decimal(str(transaksi.harga_jual)) - mobil.total_modal
+            laba_investor = (
+                laba_split * transaksi.persentase_investor / 100
+            ).quantize(Decimal("0.01"))
+        transaksi.laba_investor = laba_investor
+        transaksi.laba_tpm = Decimal(str(transaksi.laba_kotor)) - laba_investor
 
     def _apply_harga_beli_change(self, mobil: Mobil, harga_baru: Decimal) -> None:
         """Geser hutang beli terbuka + basis revaluasi saat harga beli dikoreksi."""
@@ -599,6 +706,8 @@ class MobilService:
         hpp = mobil.hpp
         transaksi.total_modal = hpp
         transaksi.laba_kotor = transaksi.harga_jual - hpp
+        transaksi.tipe_kepemilikan = mobil.tipe_kepemilikan
+        transaksi.persentase_investor = Decimal(str(mobil.persentase_investor or 0))
         transaksi.laba_investor = Decimal("0")
         transaksi.laba_tpm = transaksi.laba_kotor
 

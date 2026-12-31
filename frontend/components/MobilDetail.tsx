@@ -145,6 +145,15 @@ export const MobilDetail = ({ unit: initialUnit, onClose, onEdit, onSell }: Mobi
     const activeTx = activeUnit?.penjualan || penjualanData?.data?.find(
         (tx: any) => tx.mobil_id === activeUnit?.id && tx.status_bayar !== 'BATAL'
     );
+    // Unit investor sudah TERJUAL tapi dana investor belum dicairkan tetap
+    // boleh diedit: persentase bagi hasil manual baru pasti setelah modal
+    // fix, dan nominal laba investor dihitung ulang backend saat disimpan.
+    const investorTerjualBelumCair =
+        isTerjual &&
+        (String(activeUnit?.tipe_kepemilikan || '').toLowerCase() === 'investor' || !!activeUnit?.nama_investor) &&
+        activeTx?.status_bayar === 'LUNAS' &&
+        (!activeTx?.status_pencairan || activeTx.status_pencairan === 'BELUM_DICAIRKAN') &&
+        Number(activeTx?.nominal_pencairan || 0) <= 0;
     const cancelMutation = useCancelBookingMobil();
 
     const handleSimpanHargaJual = async () => {
@@ -575,6 +584,9 @@ export const MobilDetail = ({ unit: initialUnit, onClose, onEdit, onSell }: Mobi
                         {Number(activeUnit.nominal_investor || 0) > 0 && (
                             <DetailRow icon={Wallet} label="Nominal Modal Investor" value={formatCurrency(activeUnit.nominal_investor)} />
                         )}
+                        {(String(activeUnit.tipe_kepemilikan || '').toLowerCase() === 'investor' || !!activeUnit.nama_investor) && (
+                            <DetailRow icon={Wallet} label="Bagi Hasil Investor" value={`${Number(activeUnit.persentase_investor || 0)}%`} />
+                        )}
                         <DetailRow icon={Settings} label="Nomor Rangka" value={activeUnit.nomor_rangka} />
                         <DetailRow icon={Settings} label="Nomor Mesin" value={activeUnit.nomor_mesin} last />
                     </Card>
@@ -654,7 +666,7 @@ export const MobilDetail = ({ unit: initialUnit, onClose, onEdit, onSell }: Mobi
                             </View>
                         )}
 
-                        {activeUnit.status?.toUpperCase() !== 'TERJUAL' && (
+                        {(activeUnit.status?.toUpperCase() !== 'TERJUAL' || investorTerjualBelumCair) && (
                             <View className="flex-row justify-between items-center mb-5 pb-5 border-b border-transparent">
                                 <View>
                                     <Typography variant="caption" className="text-textGray mb-1">Harga Jual Unit</Typography>
