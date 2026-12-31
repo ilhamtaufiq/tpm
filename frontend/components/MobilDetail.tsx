@@ -666,7 +666,7 @@ export const MobilDetail = ({ unit: initialUnit, onClose, onEdit, onSell }: Mobi
                             </View>
                         )}
 
-                        {(activeUnit.status?.toUpperCase() !== 'TERJUAL' || investorTerjualBelumCair) && (
+                        {activeUnit.status?.toUpperCase() !== 'TERJUAL' && (
                             <View className="flex-row justify-between items-center mb-5 pb-5 border-b border-transparent">
                                 <View>
                                     <Typography variant="caption" className="text-textGray mb-1">Harga Jual Unit</Typography>
@@ -936,7 +936,7 @@ export const MobilDetail = ({ unit: initialUnit, onClose, onEdit, onSell }: Mobi
                                 <Typography weight="bold" className="text-white text-lg ml-3">Jual Unit</Typography>
                             </Pressable>
                         )}
-                        {activeUnit.status?.toUpperCase() !== 'TERJUAL' && (
+                        {(activeUnit.status?.toUpperCase() !== 'TERJUAL' || investorTerjualBelumCair) && (
                             <Pressable
                                 onPress={onEdit}
                                 className={`flex-1 bg-primary flex-row items-center justify-center py-5 rounded-[28px] shadow-2xl shadow-primary/40 ${!(activeUnit.status?.toLowerCase() === 'tersedia' || activeUnit.status?.toLowerCase() === 'booking') ? 'w-full' : ''}`}
