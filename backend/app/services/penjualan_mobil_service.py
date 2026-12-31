@@ -201,7 +201,18 @@ class PenjualanMobilService:
         transaksi: TransaksiPenjualanMobil,
         mobil: Mobil,
     ) -> None:
-        """Recognize investor profit only after the sale is fully settled (LUNAS)."""
+        """Recognize investor profit only after the sale is fully settled (LUNAS).
+
+        Persentase diambil dari data unit terbaru, bukan snapshot transaksi
+        saat booking dibuat: persentase bagi hasil diisi manual dan baru
+        pasti setelah modal unit fix, jadi edit setelah booking wajib
+        berlaku saat pelunasan. Snapshot transaksi disamakan di sini juga,
+        supaya booking lama yang persentasenya sudah terlanjur diedit
+        sebelum perbaikan ini tetap terhitung benar saat lunas.
+        """
+        transaksi.tipe_kepemilikan = mobil.tipe_kepemilikan
+        transaksi.persentase_investor = Decimal(str(mobil.persentase_investor or 0))
+
         if transaksi.status_bayar != PaymentStatus.LUNAS:
             transaksi.laba_investor = Decimal("0")
             transaksi.laba_tpm = transaksi.laba_kotor
@@ -211,7 +222,7 @@ class PenjualanMobilService:
         laba_split_investor = transaksi.harga_jual - real_total_modal
         laba_investor, _ = self._calculate_profit_split(
             laba_split_investor,
-            transaksi.tipe_kepemilikan,
+            mobil.tipe_kepemilikan,
             transaksi.persentase_investor,
             mobil.nominal_investor,
             real_total_modal,
@@ -845,6 +856,11 @@ class PenjualanMobilService:
             PaymentStatus.CICILAN if sudah_bayar > 0 else PaymentStatus.BELUM_LUNAS
         )
         transaksi.laba_kotor = laba_kotor
+        if mobil:
+            # Snapshot bagi hasil ikut data unit terbaru (edit persentase
+            # setelah booking berlaku, bukan persentase saat booking dibuat).
+            transaksi.tipe_kepemilikan = mobil.tipe_kepemilikan
+            transaksi.persentase_investor = Decimal(str(mobil.persentase_investor or 0))
         # Split investor tetap ditunda sampai lunas (sama seperti alur booking).
         transaksi.laba_investor = Decimal("0")
         transaksi.laba_tpm = laba_kotor

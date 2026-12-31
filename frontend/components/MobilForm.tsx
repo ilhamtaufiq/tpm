@@ -31,6 +31,10 @@ interface MobilFormProps {
 import { Badge } from './ui/Badge';
 import { useUIStore, ThemeColors } from '../store/useUIStore';
 
+// Persentase manual boleh desimal koma ("12,5") maupun titik ("12.5").
+const parsePersentase = (value: string): number =>
+    parseFloat(String(value || '').replace(',', '.')) || 0;
+
 export const MobilForm = ({ initialData, onSuccess }: MobilFormProps) => {
     const themeColors = useUIStore((s) => s.themeColors);
     const styles = useMemo(() => makeStyles(themeColors), [themeColors]);
@@ -160,11 +164,11 @@ export const MobilForm = ({ initialData, onSuccess }: MobilFormProps) => {
             return;
         }
 
-        if (namaInvestor && (!nominalInvestor || parseNumber(nominalInvestor) <= 0 || !persentaseInvestor || parseFloat(persentaseInvestor) <= 0)) {
+        if (namaInvestor && (!nominalInvestor || parseNumber(nominalInvestor) <= 0 || !persentaseInvestor || parsePersentase(persentaseInvestor) <= 0 || parsePersentase(persentaseInvestor) > 100)) {
             setDialogConfig({
                 visible: true,
                 title: 'Validasi Investor',
-                message: 'Untuk unit investor, Nominal Investasi dan Persentase Bagi Hasil wajib diisi.',
+                message: 'Untuk unit investor, Nominal Investasi dan Persentase Bagi Hasil (0-100%) wajib diisi.',
                 variant: 'warning'
             });
             return;
@@ -220,7 +224,7 @@ export const MobilForm = ({ initialData, onSuccess }: MobilFormProps) => {
             tipe_kepemilikan: namaInvestor ? 'investor' : 'tpm',
             nama_investor: namaInvestor || null,
             nominal_investor: parseNumber(nominalInvestor) || 0,
-            persentase_investor: parseFloat(persentaseInvestor) || 0,
+            persentase_investor: parsePersentase(persentaseInvestor),
             investor_kas_jenis: (namaInvestor && parseNumber(nominalInvestor) > 0) ? investorKasJenis : null,
             harga_jual: parseNumber(hargaJual) || 0,
             // Harga beli ikut terkirim saat edit (koreksi harga unit, termasuk
@@ -459,7 +463,7 @@ export const MobilForm = ({ initialData, onSuccess }: MobilFormProps) => {
                             <Info size={16} color="#D97706" style={{ marginTop: 2 }} />
                             <Typography variant="caption" className="flex-1 text-amber-800 text-[11px] leading-4">
                                 <Typography weight="bold" className="text-amber-900 text-[11px]">Peringatan: </Typography>
-                                Mobil berstatus <Typography weight="bold" className="text-amber-900 text-[11px]">{initialData.status}</Typography>. Edit harga jual di sini hanya mengubah master data unit, <Typography weight="bold" className="text-amber-900 text-[11px]">tidak otomatis mengubah transaksi penjualan</Typography> yang sudah terjadi dan dapat berbeda dari Laporan Keuangan.
+                                Mobil berstatus <Typography weight="bold" className="text-amber-900 text-[11px]">{initialData.status}</Typography>. Edit harga jual di sini hanya mengubah master data unit, <Typography weight="bold" className="text-amber-900 text-[11px]">tidak otomatis mengubah transaksi penjualan</Typography> yang sudah terjadi dan dapat berbeda dari Laporan Keuangan. Sebaliknya, edit Persentase Bagi Hasil investor saat BOOKING berlaku untuk pembagian laba saat pelunasan; bila sudah terjual tapi dana investor belum dicairkan, nominal laba investor dihitung ulang.
                             </Typography>
                         </View>
                     )}
@@ -642,7 +646,7 @@ export const MobilForm = ({ initialData, onSuccess }: MobilFormProps) => {
                                 <View className="flex-row items-center bg-surface border border-transparent rounded-lg h-[46px] px-3">
                                     <TextInput
                                         className="flex-1 font-bold text-primary"
-                                        keyboardType="numeric"
+                                        keyboardType="decimal-pad"
                                         value={persentaseInvestor}
                                         onChangeText={setPersentaseInvestor}
                                         placeholder="0"
@@ -675,7 +679,7 @@ export const MobilForm = ({ initialData, onSuccess }: MobilFormProps) => {
                         )}
 
                         <Typography variant="caption" className="text-primary mt-3 italic bg-primary/10 p-3 rounded-2xl border border-primary/20">
-                            *Untuk unit investor, Nominal Investasi dan Persentase Bagi Hasil (%) wajib diisi secara manual sebagai acuan perhitungan profit sharing.
+                            *Untuk unit investor, Nominal Investasi dan Persentase Bagi Hasil (%) wajib diisi secara manual sebagai acuan perhitungan profit sharing. Persentase boleh diedit setelah booking (mis. setelah modal unit fix) dan nilai terakhir yang dipakai saat pelunasan.
                         </Typography>
                     </Card>
                 </View>

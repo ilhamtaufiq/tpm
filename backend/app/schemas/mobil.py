@@ -71,8 +71,8 @@ class MobilUpdate(BaseModel):
     harga_jual: Optional[Decimal] = None
     tipe_kepemilikan: Optional[OwnershipType] = None
     nama_investor: Optional[str] = None
-    persentase_investor: Optional[Decimal] = None
-    nominal_investor: Optional[Decimal] = None
+    persentase_investor: Optional[Decimal] = Field(None, ge=0, le=100)
+    nominal_investor: Optional[Decimal] = Field(None, ge=0)
     status: Optional[CarStatus] = None
     tanggal_masuk: OptionalTanggalTransaksi = None
     catatan: Optional[str] = None
